@@ -1,6 +1,7 @@
 package app.lumen.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -13,6 +14,11 @@ private const val KEY_CURRENCY = "currency"
 private const val KEY_THEME = "theme"
 private const val KEY_CATEGORIES = "categories"
 private const val KEY_ASSETS = "assets"
+private const val KEY_INCOME = "income"
+private const val KEY_CURRENCIES = "currencies" // the ticked currencies, ISO codes joined with commas
+private const val KEY_DASHBOARD = "dashboard"
+private const val KEY_HIDDEN_TABS = "hidden_tabs" // only the hidden ones, so a tab added later is shown
+private const val KEY_RATES = "rates"
 
 /** Saved text that could not be read is copied under this prefix first, so the next save never destroys it. */
 private const val UNREADABLE = "unreadable_"
@@ -144,6 +150,23 @@ fun saveAssets(context: Context, assets: List<Asset>) {
     prefs(context).edit().putString(KEY_ASSETS, assetsToJson(assets).toString()).apply()
 }
 
+internal fun incomeToJson(income: List<Income>): JSONArray = JSONArray().also { array ->
+    income.forEach { i ->
+        array.put(JSONObject().put("id", i.id).put("title", i.title).put("amount", i.amount).put("date", i.date).put("currency", i.currency.name))
+    }
+}
+
+internal fun incomeFromJson(array: JSONArray, fallback: Currency): List<Income> = List(array.length()) { i ->
+    val o = array.getJSONObject(i)
+    Income(o.getString("id"), o.getString("title"), o.getDouble("amount"), o.getString("date"), currencyOr(o.optString("currency"), fallback))
+}.distinctBy { it.id }
+
+fun loadIncome(context: Context, fallback: Currency): List<Income> = readList(context, KEY_INCOME) { incomeFromJson(it, fallback) }
+
+fun saveIncome(context: Context, income: List<Income>) {
+    prefs(context).edit().putString(KEY_INCOME, incomeToJson(income).toString()).apply()
+}
+
 /** Monthly budget, in the main currency; 0 until the person sets one. */
 fun loadBudget(context: Context): Double = prefs(context).getString(KEY_BUDGET, null)?.toDoubleOrNull() ?: 0.0
 
@@ -166,4 +189,48 @@ fun loadTheme(context: Context): ThemeMode =
 
 fun saveTheme(context: Context, mode: ThemeMode) {
     prefs(context).edit().putString(KEY_THEME, mode.name).apply()
+}
+
+/** The currencies ticked in Settings, or null until they were saved once. */
+fun loadEnabledCurrencies(context: Context): Set<Currency>? =
+    prefs(context).getString(KEY_CURRENCIES, null)?.split(',')?.mapNotNull { name -> Currency.entries.firstOrNull { it.name == name } }?.toSet()
+
+fun saveEnabledCurrencies(context: Context, currencies: Set<Currency>) {
+    prefs(context).edit().putString(KEY_CURRENCIES, Currency.entries.filter { it in currencies }.joinToString(",") { it.name }).apply()
+}
+
+fun loadDashboard(context: Context): DashboardMode =
+    runCatching { DashboardMode.valueOf(prefs(context).getString(KEY_DASHBOARD, null) ?: "") }.getOrDefault(DashboardMode.Budget)
+
+fun saveDashboard(context: Context, mode: DashboardMode) {
+    prefs(context).edit().putString(KEY_DASHBOARD, mode.name).apply()
+}
+
+/** The tabs the person switched off. A locked tab is never in the set. */
+fun loadHiddenTabs(context: Context): Set<Tab> {
+    val names = prefs(context).getString(KEY_HIDDEN_TABS, null)?.split(',').orEmpty()
+    return Tab.entries.filter { it.name in names && !it.locked }.toSet()
+}
+
+fun saveHiddenTabs(context: Context, hidden: Set<Tab>) {
+    prefs(context).edit().putString(KEY_HIDDEN_TABS, Tab.entries.filter { it in hidden && !it.locked }.joinToString(",") { it.name }).apply()
+}
+
+/** Rates can be fetched again, so unreadable text is simply dropped instead of kept like ledger data. */
+fun loadRates(context: Context): Rates {
+    val raw = prefs(context).getString(KEY_RATES, null) ?: return NO_RATES
+    return runCatching { ratesFromJson(JSONObject(raw)) }.getOrDefault(NO_RATES)
+}
+
+fun saveRates(context: Context, rates: Rates) {
+    prefs(context).edit().putString(KEY_RATES, ratesToJson(rates).toString()).apply()
+}
+
+/** Calls [onChange] on the main thread whenever the background update saves new rates. Returns the call that stops listening. */
+fun observeRates(context: Context, onChange: (Rates) -> Unit): () -> Unit {
+    val preferences = prefs(context)
+    // SharedPreferences keeps its listeners weakly: the returned function holds this one, so it lives as long as the caller does.
+    val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == KEY_RATES) onChange(loadRates(context)) }
+    preferences.registerOnSharedPreferenceChangeListener(listener)
+    return { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
 }

@@ -267,7 +267,7 @@ private fun SplitDialog(onConfirm: (Int, LocalDate) -> Unit, onDismiss: () -> Un
 
 /** New or existing project: name, kind, price and an optional target date. The schedule is built on the project screen. */
 @Composable
-internal fun ProjectEditor(initial: Project?, startCurrency: Currency, onClose: () -> Unit, onSave: (Project) -> Unit) {
+internal fun ProjectEditor(initial: Project?, startCurrency: Currency, currencies: List<Currency>, onClose: () -> Unit, onSave: (Project) -> Unit) {
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var kind by rememberSaveable { mutableStateOf(initial?.kind ?: ProjectKind.Home) }
     var price by rememberSaveable { mutableStateOf(initial?.price?.let { plainAmount(it) } ?: "") }
@@ -284,7 +284,7 @@ internal fun ProjectEditor(initial: Project?, startCurrency: Currency, onClose: 
         }
         Field(price, stringResource(R.string.price), { price = it }, KeyboardType.Decimal)
         // The payments are made in this currency, so it is chosen once, when the project is created.
-        if (initial == null) CurrencyChoices(currency) { currency = it }
+        if (initial == null) CurrencyChoices(currency, currencies) { currency = it }
         DateField(
             stringResource(R.string.target_date),
             deadline?.let { runCatching { LocalDate.parse(it) }.getOrNull() },

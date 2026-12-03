@@ -43,7 +43,7 @@ A project is a purchase or a plan: a home, a car, a trip, anything else.
 
 ## Android
 
-The native project is in `android/` (Jetpack Compose, Gradle wrapper). GitHub Actions builds it on Android pull requests and on demand (**Actions -> Android APK -> Run workflow**, artifact `lumen-debug-apk`). A tag such as `v0.1.0` builds the signed APK and attaches it to a GitHub release. Locally: `cd android && ./gradlew assembleDebug`. All Android versions live in `android/gradle/libs.versions.toml`. The web app is the full product; the Android project is a smaller mirror (budget, history, spending by category) and does not yet include projects or backup codes.
+The native project is in `android/` (Jetpack Compose, Gradle wrapper). GitHub Actions builds it with **Build Debug** (Android pull requests and **Actions -> Build Debug -> Run workflow**) and **Build Release** (signed APK; a tag such as `v0.1.0` publishes it to a GitHub release). Locally: `cd android && ./gradlew assembleDebug`. All Android versions live in `android/gradle/libs.versions.toml`. The web app is the full product; the Android project is a smaller mirror (budget, history, spending by category) and does not yet include projects or backup codes.
 
 ## Scripts
 

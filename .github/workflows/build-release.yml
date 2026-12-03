@@ -1,0 +1,102 @@
+name: Build Release
+run-name: Build Release ${{ github.ref_type == 'tag' && github.ref_name || inputs.version_name || '(default version)' }}
+
+# Builds the release APK, signed with the release key from GitHub Secrets
+# (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD).
+#
+# Publish a release:  push a tag like v0.3.0 (or v0.3.0-rc1). The version name comes from the tag; the version code is
+#                     versionCode in android/app/build.gradle.kts, so raise it before you tag.
+# Try it first:       Actions -> "Build Release" -> Run workflow with "Publish" off. Nothing is released; the signed
+#                     APK is an artifact. With "Publish" on, the workflow creates the tag v<version name> itself.
+# Notes:              GitHub generates them from the merged commits since the last release; text typed into "Release
+#                     notes" is put in front of them, followed by the version and checksum. A name with a hyphen
+#                     (0.3.0-rc1) is a pre-release.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version name, like 0.3.0 or 0.3.0-rc1 (empty: versionName from build.gradle.kts)"
+        type: string
+        required: false
+      version_code:
+        description: "Version code, a whole number above the last release (empty: versionCode from build.gradle.kts)"
+        type: string
+        required: false
+      publish:
+        description: Publish a GitHub release (creates the tag v<version name>)
+        type: boolean
+        default: false
+      notes:
+        description: Release notes, put in front of the generated ones
+        type: string
+        required: false
+
+# contents: write is needed only to create the release.
+permissions:
+  contents: write
+
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - id: build
+        uses: ./.github/actions/build-android
+        with:
+          build_type: release
+          version_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version_name }}
+          version_code: ${{ inputs.version_code }}
+          keystore_base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          keystore_password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          key_alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          key_password: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag' || inputs.publish
+        working-directory: android
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ steps.build.outputs.apk }}
+          VERSION_NAME: ${{ steps.build.outputs.version_name }}
+          VERSION_CODE: ${{ steps.build.outputs.version_code }}
+          PRERELEASE: ${{ steps.build.outputs.prerelease }}
+          SHA256: ${{ steps.build.outputs.sha256 }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          tag="v$VERSION_NAME"
+          flags=()
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            flags+=(--verify-tag)
+          else
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" > /dev/null 2>&1; then
+              echo "Tag $tag already exists. Push the tag to release it, or pick another version."; exit 1
+            fi
+            flags+=(--target "$GITHUB_SHA")
+          fi
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+
+          {
+            if [ -n "$NOTES" ]; then printf '%s\n\n' "$NOTES"; fi
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Version | \`$VERSION_NAME\` (code \`$VERSION_CODE\`) |"
+            echo "| SHA-256 | \`$SHA256\` |"
+            echo "| Signed with | release key |"
+          } > "$RUNNER_TEMP/notes.md"
+
+          gh release create "$tag" "$APK" "$APK.sha256" \
+            --title "Lumen $tag" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --generate-notes \
+            "${flags[@]}"

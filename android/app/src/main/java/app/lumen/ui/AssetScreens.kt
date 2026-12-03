@@ -3,7 +3,6 @@ package app.lumen.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,35 +32,49 @@ import androidx.compose.ui.unit.sp
 import app.lumen.R
 import app.lumen.data.Asset
 import app.lumen.data.Currency
+import app.lumen.data.Rates
 import app.lumen.data.parseAmount
 import app.lumen.data.plainAmount
 import app.lumen.data.totalIn
 import java.time.LocalDate
 
 /**
- * The Assets tab: the total on top with the date it is as of, then the bank accounts the person typed in.
- * Nothing is converted yet, so the total adds up the accounts in the chosen currency and lists the others beside it.
+ * The Assets tab: the total of every account in the chosen currency, with the date it is as of, then the bank accounts the person typed in.
+ * Tapping the total moves to the next ticked currency. Accounts are converted at the saved [rates]; one with no rate yet is listed beside the total.
  */
 @Composable
 internal fun AssetsScreen(
     assets: List<Asset>,
     view: Currency,
+    currencies: List<Currency>,
+    rates: Rates,
     onView: (Currency) -> Unit,
     onOpen: (String) -> Unit,
     onNew: () -> Unit,
 ) {
-    val sums = remember(assets, view) { assets.totalIn(view) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Dimens.screen)) {
+    val sums = remember(assets, view, rates) { assets.totalIn(view, rates) }
+    val next = currencies.getOrNull((currencies.indexOf(view) + 1) % currencies.size.coerceAtLeast(1))
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = Dimens.sectionPadding) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Heading(stringResource(R.string.total_assets), 22.sp, Modifier.weight(1f))
-                CurrencyPicker(view, onView)
+                CurrencyPicker(view, onView, options = currencies)
             }
         }
         item {
             Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Heading(money(sums.total, view), 40.sp)
-                Text(stringResource(R.string.as_of, shortDate(LocalDate.now().toString())), color = palette.muted)
+                Column(
+                    Modifier
+                        .heightIn(min = Dimens.touch)
+                        .clickable(enabled = next != null && next != view, onClickLabel = stringResource(R.string.next_currency), role = Role.Button) { next?.let(onView) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Heading(money(sums.total, view), 40.sp)
+                    Text(stringResource(R.string.as_of, shortDate(LocalDate.now().toString())), color = palette.muted)
+                }
+                if (rates.updated > 0) {
+                    Text(stringResource(R.string.rates_updated, shortDate(rates.updatedOn.toString())), color = palette.muted, fontSize = 13.sp)
+                }
                 if (sums.others.isNotEmpty()) {
                     Text(stringResource(R.string.not_converted), color = palette.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
                     sums.others.forEach { (currency, amount) -> Text(money(amount, currency), color = palette.ink, fontWeight = FontWeight.SemiBold) }
@@ -86,7 +99,14 @@ internal fun AssetsScreen(
 
 /** The bank account card: the bank, the amount and its currency, all typed by hand. */
 @Composable
-internal fun AssetEditor(initial: Asset?, startCurrency: Currency, onClose: () -> Unit, onDelete: () -> Unit, onSave: (Asset) -> Unit) {
+internal fun AssetEditor(
+    initial: Asset?,
+    startCurrency: Currency,
+    currencies: List<Currency>,
+    onClose: () -> Unit,
+    onDelete: () -> Unit,
+    onSave: (Asset) -> Unit,
+) {
     var bank by rememberSaveable { mutableStateOf(initial?.bank ?: "") }
     var amount by rememberSaveable { mutableStateOf(initial?.let { plainAmount(it.amount) } ?: "") }
     var currency by rememberSaveable { mutableStateOf(initial?.currency ?: startCurrency) }
@@ -98,7 +118,7 @@ internal fun AssetEditor(initial: Asset?, startCurrency: Currency, onClose: () -
         Heading(stringResource(R.string.bank_account), 28.sp, Modifier.padding(vertical = 12.dp))
         Field(bank, stringResource(R.string.bank_name), { bank = it })
         Spacer(Modifier.height(8.dp))
-        AmountField(amount, { amount = it }, currency) { currency = it }
+        AmountField(amount, { amount = it }, currency, currencies) { currency = it }
         Spacer(Modifier.height(12.dp))
         Button(
             onClick = { if (value != null && bank.isNotBlank()) onSave(Asset(initial?.id ?: "a${System.currentTimeMillis()}", bank.trim(), value, currency)) },

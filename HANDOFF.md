@@ -96,6 +96,18 @@ Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only; the web client is u
 - Not built here: Android compiles only in CI. Run **Android APK** by hand on main. Check on a phone: the drop-down inside the amount field, the
   pencil and trash targets, History with many days, and the Assets total with accounts in two currencies.
 
+## Android: ticked currencies, rates, dashboard modes, bar tabs, floating Add (after 0.2.0, not released)
+
+Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only; the web client is unchanged.
+
+- Settings: **Currencies** (checkboxes, main currency locked on), **Home dashboard** (Budget or Accounting), **Bottom bar** (tabs, Settings locked on). Saved as phone settings under keys `currencies`, `dashboard`, `hidden_tabs`; not in the backup. First load of this version ticks the main currency and every currency already in use.
+- Rates: `data/Rates.kt` (`Rates` per 1 USD, `convertedTo`, `parseQuote`, `refreshRates`), `data/RateUpdates.kt` (`RatesWorker`, `scheduleDailyRates` from `MainActivity`, `updateRatesNow` from `LumenApp` when a ticked currency has no rate). Source: the `data-last-price` attribute of `google.com/finance/quote/USD-XXX`. **Unofficial and not tested against the live site from here**; if Google changes the page or shows a consent page (EU) the rates stay empty, Settings says "Rates are not loaded yet" and totals list unconverted currencies. A replacement source only needs `fetchQuote`.
+- Accounting: `Income` (`data/Model.kt`; `Posting` is the sealed supertype of `Expense` and `Income`, `Priced` also covers `Asset`), key `income`, backup version 4. `AccountingSummary` in `ui/Screens.kt`. History merges income and expenses by day.
+- Bottom bar: `Tab` enum (`data/Model.kt`), `BottomBar(selected, hidden, onSelect)` in `ui/NavBar.kt`. Add is `AddButton`, drawn by `LumenApp` over the section screens (`ADD_SCREENS`).
+- Strings: new keys in en, ru, be.
+- CI: `.github/workflows/build-debug.yml`, `build-release.yml` and the composite action `.github/actions/build-android/action.yml` replace `android.yml` and `release.yml`. Run **Build Debug** by hand on main after an Android patch.
+- Not built here: Android compiles only in CI. Checked here: the data layer (`Model`, `Rates`, `Assets`, `Storage`, `Backup`) compiled with kotlinc against stubs and its logic ran; the workflows passed actionlint. Compose code was not compiled. Check on a phone: the Settings checkboxes, the Accounting columns with long amounts, the floating Add button over the last list row, Assets tap-to-switch, and a rate update with the phone online (Settings shows the date).
+
 ## Spec 0.3.0 (docs only, nothing built)
 
 `docs/ai/` holds the 0.3.0 spec, strings and phase plan; the owner's decisions are in `docs/ai/DECISIONS.md`. Next: phase P1 (Pages build, PWA essentials).

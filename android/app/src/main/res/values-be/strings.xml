@@ -22,7 +22,7 @@
     <string name="nothing_spent">Пакуль нічога.</string>
     <string name="settings_blurb">Грошы застаюцца на гэтым тэлефоне. Мы нікуды іх не адпраўляем.</string>
     <string name="currency">Асноўная валюта</string>
-    <string name="currency_help">Новыя расходы пачынаюцца ў гэтай валюце. Сумы не пераразлічваюцца.</string>
+    <string name="currency_help">Новыя расходы пачынаюцца ў гэтай валюце. Захаваныя сумы не пераразлічваюцца.</string>
     <string name="theme">Афармленне</string>
     <string name="theme_auto">Тэлефон</string>
     <string name="theme_light">Светлае</string>
@@ -108,4 +108,23 @@
     <string name="bank_name">Назва банка</string>
     <string name="delete_account">Выдаліць рахунак</string>
     <string name="delete_account_ask">Рахунак будзе прыбраны з актываў.</string>
+    <string name="expense">Расход</string>
+    <string name="income">Даход</string>
+    <string name="expenses">Расходы</string>
+    <string name="incomes">Даходы</string>
+    <string name="balance">Баланс</string>
+    <string name="new_income">Новы даход</string>
+    <string name="save_income">Захаваць даход</string>
+    <string name="no_rate_note">Без курсу, не ўлічана: %1$d</string>
+    <string name="currencies">Валюты</string>
+    <string name="currencies_help">Адзначце патрэбныя валюты. Яны з’явяцца ва ўсіх меню, а курсы раз на суткі будуць загружацца з Google Finance. Перадаюцца толькі коды валют, не вашы сумы. Асноўная валюта застаецца адзначанай.</string>
+    <string name="rates_updated">Курсы абноўлены %1$s</string>
+    <string name="rates_never">Курсы яшчэ не загружаны. Яны загрузяцца, калі тэлефон будзе ў сетцы.</string>
+    <string name="dashboard">Экран «Галоўная»</string>
+    <string name="dashboard_help">«Бюджэт» паказвае, колькі яшчэ можна патраціць. «Улік» паказвае даходы, расходы і баланс.</string>
+    <string name="dashboard_budget">Бюджэт</string>
+    <string name="dashboard_accounting">Улік</string>
+    <string name="bottom_bar">Ніжняя панэль</string>
+    <string name="bottom_bar_help">Абярыце ўкладкі, якія паказваць. «Налады» застаюцца заўсёды.</string>
+    <string name="next_currency">Наступная валюта</string>
 </resources>

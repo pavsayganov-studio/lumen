@@ -3,10 +3,7 @@ package app.lumen.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -23,26 +20,34 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.lumen.R
+import app.lumen.data.Tab
 
-/** Four sections; the raised Add button takes the middle slot. */
-private val SECTIONS = listOf(
-    Triple(Screen.Home, R.drawable.ic_nav_home, R.string.nav_home),
-    Triple(Screen.Projects, R.drawable.ic_nav_projects, R.string.nav_projects),
-    Triple(Screen.Assets, R.drawable.ic_nav_assets, R.string.nav_assets),
-    Triple(Screen.Settings, R.drawable.ic_nav_settings, R.string.nav_settings),
-)
+internal fun Tab.screen(): Screen = when (this) {
+    Tab.Home -> Screen.Home
+    Tab.Projects -> Screen.Projects
+    Tab.Assets -> Screen.Assets
+    Tab.Settings -> Screen.Settings
+}
 
-private val ADD_SIZE = 64.dp
+private fun Tab.icon(): Int = when (this) {
+    Tab.Home -> R.drawable.ic_nav_home
+    Tab.Projects -> R.drawable.ic_nav_projects
+    Tab.Assets -> R.drawable.ic_nav_assets
+    Tab.Settings -> R.drawable.ic_nav_settings
+}
 
-/** How far the Add button stands above the bar. */
-private val ADD_RISE = 20.dp
+internal fun Tab.label(): Int = when (this) {
+    Tab.Home -> R.string.nav_home
+    Tab.Projects -> R.string.nav_projects
+    Tab.Assets -> R.string.nav_assets
+    Tab.Settings -> R.string.nav_settings
+}
 
-/** The bottom bar. It is on every screen, Add and the editors included. [selected] is null while Add is open. */
+/** The bottom bar: every section the person has not switched off in Settings. It is on every screen, the editors included. [selected] is null while Add is open. */
 @Composable
-internal fun BottomBar(selected: Screen?, onSelect: (Screen) -> Unit, onAdd: () -> Unit) {
+internal fun BottomBar(selected: Screen?, hidden: Set<Tab>, onSelect: (Screen) -> Unit) {
     val p = palette
     val colors = NavigationBarItemDefaults.colors(
         selectedIconColor = p.accent,
@@ -51,46 +56,33 @@ internal fun BottomBar(selected: Screen?, onSelect: (Screen) -> Unit, onAdd: () 
         unselectedIconColor = p.muted,
         unselectedTextColor = p.muted,
     )
-    Box(Modifier.fillMaxWidth()) {
-        NavigationBar(Modifier.padding(top = ADD_RISE), containerColor = p.bg, windowInsets = WindowInsets(0, 0, 0, 0)) {
-            SECTIONS.forEachIndexed { index, (target, icon, label) ->
-                if (index == 2) {
-                    // An empty slot keeps the other four items evenly spaced around the Add button.
-                    NavigationBarItem(
-                        selected = false,
-                        onClick = {},
-                        enabled = false,
-                        icon = { Spacer(Modifier.size(24.dp)) },
-                        modifier = Modifier.clearAndSetSemantics {},
-                        colors = colors,
-                    )
-                }
-                NavigationBarItem(
-                    selected = selected == target,
-                    onClick = { onSelect(target) },
-                    icon = { Icon(painterResource(icon), null) },
-                    label = { Text(stringResource(label)) },
-                    colors = colors,
-                )
-            }
+    NavigationBar(containerColor = p.bg, windowInsets = WindowInsets(0, 0, 0, 0)) {
+        Tab.entries.filter { it !in hidden }.forEach { tab ->
+            NavigationBarItem(
+                selected = selected == tab.screen(),
+                onClick = { onSelect(tab.screen()) },
+                icon = { Icon(painterResource(tab.icon()), null) },
+                label = { Text(stringResource(tab.label())) },
+                colors = colors,
+            )
         }
-        AddButton(onAdd, Modifier.align(Alignment.TopCenter))
     }
 }
 
+/** The round accent Add button that floats in the lower-right corner of the section screens. */
 @Composable
-private fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val p = palette
     val label = stringResource(R.string.nav_add)
     Box(
         modifier
-            .size(ADD_SIZE)
+            .size(Dimens.fab)
             .shadow(10.dp, CircleShape, ambientColor = p.accent, spotColor = p.accent)
             .clip(CircleShape)
             .background(Brush.linearGradient(listOf(p.accentFrom, p.accentTo)))
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(R.drawable.ic_nav_add), label, tint = p.onAccent, modifier = Modifier.size(32.dp))
+        Icon(painterResource(R.drawable.ic_nav_add), label, tint = p.onAccent, modifier = Modifier.size(28.dp))
     }
 }

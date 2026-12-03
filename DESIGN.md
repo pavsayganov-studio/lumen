@@ -32,8 +32,15 @@ Shopping `#8B7CFF`, Entertainment `#F6C445`, Health `#34D399`.
 - Cards: ink at 6% over bg, no border. Dividers are avoided; spacing separates. The one exception is the hairline between days in History.
 
 ## Components
-- **Bottom bar**: four sections and one raised round Add button in the middle. Always visible. Selected = accent icon and label on a 16% accent indicator.
-- **Add button**: 64dp circle, accent gradient (`accentFrom → accentTo`), `onAccent` plus icon, accent glow, stands 20dp above the bar.
+- **Bottom bar**: up to four sections (Home, Projects, Assets, Settings), each switchable in Settings; Settings is always there. Always visible.
+  Selected = accent icon and label on a 16% accent indicator.
+- **Add button**: 56dp circle floating in the lower-right corner of the section screens, 20dp from the edges, above the bar. Accent gradient
+  (`accentFrom → accentTo`), `onAccent` plus icon, accent glow. Lists end with `Dimens.fabClearance` so it never covers the last row. Hidden on the
+  Add screen and the forms, where Save sits.
+- **Check row** (`CheckRow`): checkbox and label, the whole 48dp row toggles; accent when checked. A locked row is checked and dimmed. Used for the
+  currencies and the bottom-bar tabs in Settings.
+- **Accounting summary**: two columns, income (label muted 13sp, amount 22sp semibold in `good`) on the left and expenses (same, in `danger`) on the
+  right; below them the muted "Balance" and the 40sp balance, with a muted note when some amounts had no rate.
 - **Period title**: month and year with a ▾, or a date range (one step smaller). Tap opens a year stepper and a 3×4 month grid; "Date range" opens the calendar (tap the first day, then the last). Used on Home.
 - **Drop-down** (`MenuButton`): the one look for a value picked from a short list: a field-style button (48dp, control radius, ink 6%) with a ▾.
   The menu is a raised surface; the current item is in accent. Used for the currency menu in the upper-right corner of Home (Total first, then
@@ -44,8 +51,8 @@ Shopping `#8B7CFF`, Entertainment `#F6C445`, Health `#34D399`.
   category editor in place of the form) and a trash (asks first): 22dp muted icons in 48dp targets. "+ New category" in accent below the rows.
 - **History**: a section header with the count and ▾/▴, open by default. Rows are grouped by day, newest first: a muted date, then that
   day's rows (comment or, without one, the category as the title; the category beneath a comment; amount; ✕ to delete). A hairline separates days.
-- **Assets**: the total on top (muted title with the currency drop-down at the right, 40sp figure, muted "As of" date; other currencies
-  beneath as not converted), then the add-account button (a prompt card while there are none), then one row per account; a tap opens its card.
+- **Assets**: the total on top (muted title with the currency drop-down at the right, 40sp figure that moves to the next ticked currency when
+  tapped, muted "As of" date and "Rates updated" date; currencies without a rate beneath as not converted), then the add-account button (a prompt card while there are none), then one row per account; a tap opens its card.
 - **Progress bar**: 8dp, rounded, accent gradient on ink 8%. Used for a project's paid share.
 - **Row (`TxRow`)**: title truncates, amount stays; subtitle muted 13sp. Paid rows ✓ in good, due rows amount in danger.
 - **Dialogs** (`FormDialog`): bg surface, title 20sp, accent confirm, muted cancel. Dates use the system date picker.

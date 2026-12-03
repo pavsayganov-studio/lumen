@@ -13,10 +13,11 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
 ## Commands
 - `npm run dev` · `npm run typecheck` · `npm run build` · `npm test` · `npm run lint`
 - `npm run pack` → `repomix-output.xml` (everything except the lockfile, generated files, binaries, the Android wrapper and the auth, database and multiplayer plumbing). `npm run pack:android` → Android only.
-- Android: `cd android && ./gradlew assembleDebug`. CI: **Android APK** runs on Android pull requests (debug) and by hand:
-  pick debug or release and, optionally, a version name and code (`-PversionName`, `-PversionCode`; the defaults are in `app/build.gradle.kts`).
-  A by-hand release build is signed and only uploaded as an artifact. Release: push tag `vX.Y.Z` (= the default `versionName`) →
-  **Android release** builds the signed APK and publishes it (a tag with a hyphen is a pre-release).
+- Android: `cd android && ./gradlew assembleDebug`. CI has two workflows that share the composite action `.github/actions/build-android`:
+  **Build Debug** runs on Android pull requests and by hand (optional version name and code: `-PversionName`, `-PversionCode`; the defaults are
+  in `app/build.gradle.kts`). **Build Release** builds the signed APK: by hand it is only an artifact (tick Publish to also create the release);
+  pushing tag `vX.Y.Z` publishes it. The version name comes from the tag, the version code is the default in `app/build.gradle.kts`, so raise
+  it before tagging. Release notes are generated, with the typed notes and the checksum in front; a hyphen in the name (`v0.3.0-rc1`) makes a pre-release.
 - Only CI can build Android. Say so when it was not built; never claim an Android change works from reading alone.
 
 ## Where things live
@@ -41,8 +42,21 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   Uzbekistan has no official sign (the sum is written soʻm); Tajikistan uses the abbreviation SM. A sign the phone's font cannot draw is
   shown as the ISO code instead (`Currency.sign()`, `Components.kt`). The web still has the first four only.
 - Android amounts carry their own currency: `Expense.currency`, and `Project.currency`, chosen when the project is created (its payments use it).
-  Currencies are never converted and never added together: Total lists each currency side by side. Settings holds the main currency: new
-  expenses start in it, the budget is in it, and saved entries with no `currency` field (older versions) are read as being in it.
+  Saved amounts are never converted. Budget-mode Total lists each currency side by side. Only display totals use exchange rates (`Rates`,
+  `data/Rates.kt`): the Assets total and the Accounting dashboard. Settings holds the main currency: new expenses start in it, the budget is in
+  it, and saved entries with no `currency` field (older versions) are read as being in it.
+- Android ticked currencies (Settings, `data/Storage.kt` key `currencies`): every currency menu and picker offers only these (Home menu, Assets,
+  the currency inside an amount field, the new-project chips). The main currency is always ticked. Until the person chooses, the main currency
+  and every currency already in use are ticked (`seedCurrencies`). A currency unticked while on screen falls back to Total / the main currency.
+- Android exchange rates: `Rates` = units per 1 USD, saved under key `rates` (not in the backup). `RatesWorker` (`data/RateUpdates.kt`, WorkManager)
+  runs every 24 hours while online and reads `https://www.google.com/finance/quote/USD-XXX` for each ticked currency (the `data-last-price`
+  attribute; Google Finance has no public API, so this can break). Only currency codes are sent. A rate that fails keeps its old value. The app
+  also asks for one update when a ticked currency has no rate (`Rates.covers`). An amount without a rate is never guessed: it is listed
+  beside the total (Assets) or counted in a note (Accounting). Needs `INTERNET` and `ACCESS_NETWORK_STATE`.
+- Android Home dashboard mode (Settings, key `dashboard`): **Budget** (the ring, Budget / Spent / Available) or **Accounting**: income in green on the
+  left, expenses in red on the right, the balance below (`AccountingSummary`, `Screens.kt`). One currency shows its own entries; Total converts to
+  the main currency at the saved rates. Income (`Income`, key `income`, backup version 4) is entered on the Add screen in Accounting mode only
+  (Expense / Income switch) and shows in History with a green plus. The ring and Budget figures stay Budget-mode only.
 - Android Home shows one period and one currency (`ViewBar`, `Controls.kt`). Period: the current calendar month by default, or a
   date range from the calendar (`Period`). Currency: Total or any currency in use. Neither is saved.
   History lists only what is in view. The budget ring and the Budget and Available
@@ -59,17 +73,19 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
 - Themes: Dark and Light (Cloud Dancer `#F0EEE9`, never pure white), Auto follows the phone. Web: `data-theme` on `<html>`.
   Android: `Palette` in `ui/Theme.kt`.
 - Bottom bar: Home, Transactions, Accounts, Projects, Settings (web, `navbar.tsx`).
-  Android: Home, Projects, [Add], Assets, Settings. The bar is on every screen, Add and the editors included; Add is the raised
-  round accent button in the middle (`ui/NavBar.kt`).
+  Android: Home, Projects, Assets, Settings, each switchable in Settings (key `hidden_tabs`; all shown by default; Settings is locked on). The bar
+  is on every screen, the editors included. Add is a round accent button (`AddButton`, `ui/NavBar.kt`) floating in the lower-right corner of the four
+  section screens, above the bar; the Add screen and the forms (Budget, Project editor, Asset editor) and the project screen do not show it. Section lists end
+  with `Dimens.fabClearance` so the button never covers the last row.
 - Android Home is the dashboard for the chosen period and currency plus the History section for the same view, open by default.
   History lists those expenses newest first, one block per day (a date, then that day's rows, a hairline between days), and deletes in place.
 - Android assets (`data/Assets.kt`, `ui/AssetScreens.kt`): bank accounts typed in by hand (`Asset`: bank, amount, currency), shown on the
   Assets tab under the total and its "As of" date; a tap opens the account card. The total is in the chosen currency (the main one until
-  another is picked; not saved). **Until exchange rates exist nothing is converted:** the total adds up the accounts in that currency and
-  the other currencies are listed beside it as not converted. Planned: background rate updates, after which the total covers every account.
-  Saved under key `assets` and in the backup.
+  another is picked; not saved). The total converts every account at the saved rates; an account whose currency has no rate yet is not added in
+  and is listed beside the total as not converted. Tapping the total moves to the next ticked currency (the drop-down does the same). Saved under
+  key `assets` and in the backup.
 - Android drop-downs (`MenuButton`, `Controls.kt`): the one control for a value picked from a short list. Used for the Home currency menu,
-  the Assets currency, the main currency and the theme in Settings, and the currency inside an amount field (`AmountField`).
+  the Assets currency, the main currency, the dashboard mode and the theme in Settings, and the currency inside an amount field (`AmountField`).
 - Projects: `scheduleRows` (web) and `Project.rows` (Android) are the single list of planned payments. A row is paid only by a
   recorded transaction with the same `planRef` (web also `paidBefore` for old installments). Never assume payment by date;
   unpaid rows stay Due. Balance due = price − recorded payments.
@@ -85,15 +101,16 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
 ## Storage (never lose data)
 - Web: Zustand `persist` to localStorage; after loading, the app asks the browser for persistent storage (`keepStorage`) so the
   data is not evicted under storage pressure.
-- Android: SharedPreferences `lumen` (keys `extra` = expenses, `projects`, `budget`, `currency`, `theme`, `categories`, `assets`). The platform writes
+- Android: SharedPreferences `lumen` (keys `extra` = expenses, `projects`, `budget`, `currency`, `theme`, `categories`, `assets`, `income`, `currencies`, `dashboard`, `hidden_tabs`, `rates`). The platform writes
   atomically and flushes when the app stops. Text that fails to parse is copied to `unreadable_<key>` before anything is saved
   over it. Never replace a loader with `getOrDefault(emptyList())`.
 - Android `allowBackup` stays false: no cloud copy of financial data. Moving to another phone = the backup file.
 - Android backup (Settings): one readable JSON file through the system file picker (`data/Backup.kt`), no permissions, no network.
-  `{app: "lumen-backup", version: 3, exported, budget, expenses, projects, categories, assets}`. Restore replaces all of them after a
+  `{app: "lumen-backup", version: 4, exported, budget, expenses, projects, categories, assets, income}`. Restore replaces all of them after a
   confirmation; currency, theme and language stay as the phone has them. The file is not encrypted; the UI says so.
   Add fields only with a version bump and keep reading the old ones: version 1 files load, their entries take the phone's main currency;
-  version 2 files load with no assets and no deleted or renamed built-in categories.
+  version 2 files load with no assets and no deleted or renamed built-in categories; versions below 4 load with no income. Ticked currencies,
+  dashboard mode, bottom-bar tabs and rates are phone settings, not part of the backup.
 - Web backup: `LUMEN1` code (gzip + base64url, optional password). Not interchangeable with the Android file: the models differ.
 - Updating the Android app keeps data only if the new APK has the same package (`app.lumen`), the same signing key and a higher
   `versionCode`. Never ship a debug-signed APK over a release one; uninstalling erases the data.
@@ -122,9 +139,9 @@ KISS, YAGNI, DRY, SOLID. No dead code, no unused dependencies, no speculative fe
   tree, checks that each edit fits exactly once, runs the checks the touched files can affect, rolls back on a failure the patch
   caused, commits, pushes to main and deletes itself after a successful push. Full rules: `docs/PROJECT_INSTRUCTIONS.md`.
 - We always push to main; no branches or pull requests. Android CI runs only on pull requests and by hand, so after an Android
-  patch run **Android APK** manually on main.
+  patch run **Build Debug** manually on main.
 - A check blocks a patch only when the patch can cause the failure: Android-only and docs-only patches skip the web checks; a failing
   web check is re-run on the untouched files and blocks only on new failures (`npm test` is compared by failing test name).
-- Before claiming done: `npm run typecheck`, `npm test`, `npm run build` for web changes, and for Android a green **Android APK** run.
+- Before claiming done: `npm run typecheck`, `npm test`, `npm run build` for web changes, and for Android a green **Build Debug** run.
 - Check versions on official release pages; never guess one.
 - Never put secrets, keystores or `.env` files in git.

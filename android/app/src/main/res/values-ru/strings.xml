@@ -22,7 +22,7 @@
     <string name="nothing_spent">Пока ничего.</string>
     <string name="settings_blurb">Деньги остаются на этом телефоне. Мы никуда их не отправляем.</string>
     <string name="currency">Основная валюта</string>
-    <string name="currency_help">Новые расходы начинаются в этой валюте. Суммы не пересчитываются.</string>
+    <string name="currency_help">Новые расходы начинаются в этой валюте. Сохранённые суммы не пересчитываются.</string>
     <string name="theme">Оформление</string>
     <string name="theme_auto">Телефон</string>
     <string name="theme_light">Светлое</string>
@@ -108,4 +108,23 @@
     <string name="bank_name">Название банка</string>
     <string name="delete_account">Удалить счёт</string>
     <string name="delete_account_ask">Счёт будет убран из активов.</string>
+    <string name="expense">Расход</string>
+    <string name="income">Доход</string>
+    <string name="expenses">Расходы</string>
+    <string name="incomes">Доходы</string>
+    <string name="balance">Баланс</string>
+    <string name="new_income">Новый доход</string>
+    <string name="save_income">Сохранить доход</string>
+    <string name="no_rate_note">Без курса, не учтено: %1$d</string>
+    <string name="currencies">Валюты</string>
+    <string name="currencies_help">Отметьте нужные валюты. Они появятся во всех меню, а курсы будут раз в сутки загружаться из Google Finance. Передаются только коды валют, не ваши суммы. Основная валюта остаётся отмеченной.</string>
+    <string name="rates_updated">Курсы обновлены %1$s</string>
+    <string name="rates_never">Курсы ещё не загружены. Они загрузятся, когда телефон будет в сети.</string>
+    <string name="dashboard">Экран «Главная»</string>
+    <string name="dashboard_help">«Бюджет» показывает, сколько ещё можно потратить. «Учёт» показывает доходы, расходы и баланс.</string>
+    <string name="dashboard_budget">Бюджет</string>
+    <string name="dashboard_accounting">Учёт</string>
+    <string name="bottom_bar">Нижняя панель</string>
+    <string name="bottom_bar_help">Выберите вкладки, которые показывать. «Настройки» остаются всегда.</string>
+    <string name="next_currency">Следующая валюта</string>
 </resources>

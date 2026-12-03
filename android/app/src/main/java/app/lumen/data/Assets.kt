@@ -1,16 +1,17 @@
 package app.lumen.data
 
 /** A bank account typed in by hand: the bank, the money on it and the currency of that money. */
-data class Asset(val id: String, val bank: String, val amount: Double, val currency: Currency)
+data class Asset(val id: String, val bank: String, override val amount: Double, override val currency: Currency) : Priced
 
-/** What the Assets total shows: the sum in one currency, and every other currency's sum beside it. */
+/** What the Assets total shows: the sum in one currency, and the sums that could not be converted into it. */
 class AssetsTotal(val total: Double, val others: List<Pair<Currency, Double>>)
 
 /**
- * The total in [view]. Until exchange rates exist nothing is converted: accounts in [view] are added up,
- * and the accounts in other currencies are listed side by side, never added in.
+ * The total in [view]: every account converted at [rates] and added up. An account whose currency has no rate yet is not added in;
+ * its currency's sum is listed beside the total instead.
  */
-fun List<Asset>.totalIn(view: Currency): AssetsTotal {
-    val sums = groupBy { it.currency }.mapValues { (_, items) -> items.sumOf { it.amount } }
-    return AssetsTotal(sums[view] ?: 0.0, sums.filterKeys { it != view }.toList().sortedBy { it.first.ordinal })
+fun List<Asset>.totalIn(view: Currency, rates: Rates): AssetsTotal {
+    val converted = convertedTo(view, rates)
+    val rest = converted.unconverted.groupBy { it.currency }.map { (currency, items) -> currency to items.total() }
+    return AssetsTotal(converted.total, rest.sortedBy { it.first.ordinal })
 }

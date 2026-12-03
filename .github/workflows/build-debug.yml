@@ -1,0 +1,44 @@
+name: Build Debug
+
+# Builds a debug APK, signed with the debug key: for trying a change on a phone, never for release.
+# By hand: Actions -> "Build Debug" -> Run workflow. The version is optional; empty uses the defaults in
+# android/app/build.gradle.kts. Also runs on every pull request that touches Android (Dependabot included).
+# The APK and its SHA-256 are uploaded as an artifact; the run summary lists the version and checksum.
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version name, like 0.3.0 or 0.3.0-rc1 (empty: versionName from build.gradle.kts)"
+        type: string
+        required: false
+      version_code:
+        description: "Version code, a whole number (empty: versionCode from build.gradle.kts)"
+        type: string
+        required: false
+  pull_request:
+    paths:
+      - android/**
+      - .github/actions/build-android/**
+      - .github/workflows/build-debug.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/build-android
+        with:
+          build_type: debug
+          version_name: ${{ inputs.version_name }}
+          version_code: ${{ inputs.version_code }}

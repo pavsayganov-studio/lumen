@@ -1,0 +1,142 @@
+name: Build Lumen APK
+description: >-
+  Builds the debug or release APK of the Android app, names it lumen-<version>-<code>-<type>.apk,
+  writes its SHA-256 and a run summary, and uploads both as a workflow artifact.
+
+inputs:
+  build_type:
+    description: debug or release.
+    required: true
+  version_name:
+    description: >-
+      Version name like 1.2.3 or 1.2.3-rc1 (a leading v is dropped).
+      Empty: versionName from android/app/build.gradle.kts.
+    required: false
+    default: ""
+  version_code:
+    description: >-
+      Version code, a whole number above the last release.
+      Empty: versionCode from android/app/build.gradle.kts.
+    required: false
+    default: ""
+  keystore_base64:
+    description: Release only. The release keystore, base64-encoded.
+    required: false
+    default: ""
+  keystore_password:
+    description: Release only.
+    required: false
+    default: ""
+  key_alias:
+    description: Release only.
+    required: false
+    default: ""
+  key_password:
+    description: Release only.
+    required: false
+    default: ""
+
+outputs:
+  apk:
+    description: File name of the APK, in the android directory.
+    value: ${{ steps.build.outputs.apk }}
+  version_name:
+    description: The version name that was built.
+    value: ${{ steps.build.outputs.version_name }}
+  version_code:
+    description: The version code that was built.
+    value: ${{ steps.build.outputs.version_code }}
+  prerelease:
+    description: "true when the version name has a hyphen (1.2.3-rc1)."
+    value: ${{ steps.build.outputs.prerelease }}
+  sha256:
+    description: SHA-256 of the APK.
+    value: ${{ steps.build.outputs.sha256 }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    # Accepts SDK licenses so Gradle can fetch the platform it needs.
+    - uses: android-actions/setup-android@v4
+
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        build-root-directory: android
+
+    - name: Restore keystore
+      if: inputs.build_type == 'release'
+      shell: bash
+      env:
+        KEYSTORE_BASE64: ${{ inputs.keystore_base64 }}
+      run: |
+        test -n "$KEYSTORE_BASE64" || { echo "Secret ANDROID_KEYSTORE_BASE64 is missing"; exit 1; }
+        echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/lumen-release.jks"
+        echo "LUMEN_KEYSTORE=$RUNNER_TEMP/lumen-release.jks" >> "$GITHUB_ENV"
+
+    - name: Build APK
+      id: build
+      shell: bash
+      working-directory: android
+      env:
+        BUILD_TYPE: ${{ inputs.build_type }}
+        VERSION_NAME: ${{ inputs.version_name }}
+        VERSION_CODE: ${{ inputs.version_code }}
+        LUMEN_KEYSTORE_PASSWORD: ${{ inputs.keystore_password }}
+        LUMEN_KEY_ALIAS: ${{ inputs.key_alias }}
+        LUMEN_KEY_PASSWORD: ${{ inputs.key_password }}
+      run: |
+        [[ "$BUILD_TYPE" =~ ^(debug|release)$ ]] || { echo "Build type '$BUILD_TYPE' must be debug or release"; exit 1; }
+        package=$(sed -n 's/.*applicationId = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+        name="${VERSION_NAME#v}"
+        name="${name:-$(sed -n 's/.*gradleProperty("versionName").getOrElse("\([^"]*\)").*/\1/p' app/build.gradle.kts)}"
+        code="${VERSION_CODE:-$(sed -n 's/.*gradleProperty("versionCode").*getOrElse(\([0-9]*\)).*/\1/p' app/build.gradle.kts)}"
+        [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "Version name '$name' must look like 1.2.3 or 1.2.3-rc1"; exit 1; }
+        [[ "$code" =~ ^[1-9][0-9]*$ ]] || { echo "Version code '$code' must be a whole number from 1"; exit 1; }
+        case "$name" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+
+        ./gradlew "assemble${BUILD_TYPE^}" -PversionName="$name" -PversionCode="$code" --stacktrace
+
+        built=(app/build/outputs/apk/"$BUILD_TYPE"/*.apk)
+        [ "${#built[@]}" -eq 1 ] || { echo "Expected one APK, found ${#built[@]}"; exit 1; }
+        [[ "$BUILD_TYPE" == debug || "${built[0]}" != *unsigned* ]] || { echo "The release APK is not signed"; exit 1; }
+        apk="lumen-$name-$code-$BUILD_TYPE.apk"
+        cp "${built[0]}" "$apk"
+        sha256sum "$apk" > "$apk.sha256"
+        sha=$(cut -d' ' -f1 "$apk.sha256")
+        {
+          echo "apk=$apk"
+          echo "version_name=$name"
+          echo "version_code=$code"
+          echo "prerelease=$prerelease"
+          echo "sha256=$sha"
+        } >> "$GITHUB_OUTPUT"
+
+        if [ "$BUILD_TYPE" = release ]; then signing="release key (GitHub Secrets)"; else signing="debug key"; fi
+        {
+          echo "### Lumen $BUILD_TYPE build"
+          echo
+          echo "| Attribute | Value |"
+          echo "|---|---|"
+          echo "| Package | \`$package\` |"
+          echo "| Version name | \`$name\` |"
+          echo "| Version code | \`$code\` |"
+          echo "| Pre-release | $prerelease |"
+          echo "| Signed with | $signing |"
+          echo "| Commit | \`${GITHUB_SHA::7}\` |"
+          echo "| Size | $(du -h "$apk" | cut -f1) |"
+          echo "| SHA-256 | \`$sha\` |"
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: lumen-${{ steps.build.outputs.version_name }}-${{ steps.build.outputs.version_code }}-${{ inputs.build_type }}
+        path: |
+          android/${{ steps.build.outputs.apk }}
+          android/${{ steps.build.outputs.apk }}.sha256
+        if-no-files-found: error
+        retention-days: 14

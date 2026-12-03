@@ -22,7 +22,7 @@
     <string name="nothing_spent">Nothing yet.</string>
     <string name="settings_blurb">Money stays on this phone. We never send it anywhere.</string>
     <string name="currency">Main currency</string>
-    <string name="currency_help">New expenses start in this currency. Amounts are never converted.</string>
+    <string name="currency_help">New expenses start in this currency. Saved amounts are never converted.</string>
     <string name="theme">Appearance</string>
     <string name="theme_auto">This phone</string>
     <string name="theme_light">Light</string>
@@ -106,4 +106,23 @@
     <string name="bank_name">Bank name</string>
     <string name="delete_account">Delete account</string>
     <string name="delete_account_ask">This account is removed from your assets.</string>
+    <string name="expense">Expense</string>
+    <string name="income">Income</string>
+    <string name="expenses">Expenses</string>
+    <string name="incomes">Income</string>
+    <string name="balance">Balance</string>
+    <string name="new_income">New income</string>
+    <string name="save_income">Save income</string>
+    <string name="no_rate_note">Without a rate, not counted: %1$d</string>
+    <string name="currencies">Currencies</string>
+    <string name="currencies_help">Tick the currencies you use. They appear in every menu and get exchange rates from Google Finance once a day. Only currency codes are sent, never your amounts. The main currency stays ticked.</string>
+    <string name="rates_updated">Rates updated %1$s</string>
+    <string name="rates_never">Rates are not loaded yet. They load when the phone is online.</string>
+    <string name="dashboard">Home dashboard</string>
+    <string name="dashboard_help">Budget shows what is left to spend. Accounting shows income, expenses and the balance.</string>
+    <string name="dashboard_budget">Budget</string>
+    <string name="dashboard_accounting">Accounting</string>
+    <string name="bottom_bar">Bottom bar</string>
+    <string name="bottom_bar_help">Choose the tabs to show. Settings always stays.</string>
+    <string name="next_currency">Next currency</string>
 </resources>

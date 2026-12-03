@@ -14,11 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -270,7 +273,7 @@ internal fun <T> MenuButton(
     }
 }
 
-private fun currencyLabel(currency: Currency): String = currency.sign() + "  " + currency.name
+internal fun currencyLabel(currency: Currency): String = currency.sign() + "  " + currency.name
 
 /** Total (every currency, listed side by side, never added) first, then each currency in use. */
 @Composable
@@ -280,7 +283,7 @@ internal fun CurrencyMenu(selected: Currency?, options: List<Currency>, onSelect
     MenuButton(label(selected), listOf<Currency?>(null) + options, label, { it == selected }, stringResource(R.string.pick_currency), onSelect)
 }
 
-/** Every currency in a drop-down. [compact] shows only the sign, for the narrow form inside an amount field. */
+/** The currencies in [options] (every one by default) in a drop-down. [compact] shows only the sign, for the narrow form inside an amount field. */
 @Composable
 internal fun CurrencyPicker(
     selected: Currency,
@@ -288,10 +291,11 @@ internal fun CurrencyPicker(
     modifier: Modifier = Modifier,
     wide: Boolean = false,
     compact: Boolean = false,
+    options: List<Currency> = Currency.entries,
 ) {
     MenuButton(
         if (compact) selected.sign() else currencyLabel(selected),
-        Currency.entries,
+        options,
         ::currencyLabel,
         { it == selected },
         stringResource(R.string.pick_currency),
@@ -302,19 +306,42 @@ internal fun CurrencyPicker(
     )
 }
 
-/** An amount with its currency in a small, narrow drop-down at the right edge of the field. */
+/** An amount with its currency, one of [options], in a small, narrow drop-down at the right edge of the field. */
 @Composable
-internal fun AmountField(amount: String, onAmount: (String) -> Unit, currency: Currency, onCurrency: (Currency) -> Unit) {
+internal fun AmountField(amount: String, onAmount: (String) -> Unit, currency: Currency, options: List<Currency>, onCurrency: (Currency) -> Unit) {
     OutlinedTextField(
         amount,
         onAmount,
         label = { Text(stringResource(R.string.amount)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        trailingIcon = { CurrencyPicker(currency, onCurrency, Modifier.padding(end = 8.dp), compact = true) },
+        trailingIcon = { CurrencyPicker(currency, onCurrency, Modifier.padding(end = 8.dp), compact = true, options = options) },
         colors = fieldColors(),
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/** A labeled checkbox; the whole row is the 48dp touch target. A row that is not [enabled] keeps its state and cannot be changed. */
+@Composable
+internal fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Dimens.touch).toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked,
+            null,
+            enabled = enabled,
+            colors = CheckboxDefaults.colors(
+                checkedColor = palette.accent,
+                uncheckedColor = palette.muted,
+                checkmarkColor = palette.onAccent,
+                disabledCheckedColor = palette.accent.copy(alpha = 0.4f),
+            ),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = if (enabled) palette.ink else palette.muted)
+    }
 }
 
 /** An icon-only button with a 48dp touch target. [label] is what a screen reader says. */
@@ -326,11 +353,11 @@ internal fun IconAction(icon: Int, label: String, onClick: () -> Unit) {
     ) { Icon(painterResource(icon), null, tint = palette.muted, modifier = Modifier.size(22.dp)) }
 }
 
-/** Every currency as exclusive chips, four to a row, by ISO code. */
+/** The currencies in [options] as exclusive chips, four to a row, by ISO code. */
 @Composable
-internal fun CurrencyChoices(selected: Currency, onSelect: (Currency) -> Unit) {
+internal fun CurrencyChoices(selected: Currency, options: List<Currency>, onSelect: (Currency) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Currency.entries.chunked(4).forEach { row ->
+        options.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { c -> Choice(c.name, c == selected, Modifier.weight(1f)) { onSelect(c) } }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }

@@ -47,7 +47,7 @@ How to deliver (always, no exceptions for small changes)
   changed; rolls back on a failure the patch caused; commits; pushes to main; deletes itself only after a
   successful push. It also updates AGENTS.md, DESIGN.md, HANDOFF.md and CHANGELOG.md when the change needs it.
 - We always push to main. No feature branches, no pull requests. Android CI does not run on a push to main:
-  after each Android patch I run the "Android APK" workflow by hand on main, and fix forward.
+  after each Android patch I run the "Build Debug" workflow by hand on main, and fix forward.
 - Always give the commands, in this order:
     git switch main && git pull --ff-only
     # save lumen_patch_NNNN_short_slug.py in the repo root

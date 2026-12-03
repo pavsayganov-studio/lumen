@@ -1,19 +1,42 @@
 package app.lumen.data
 
-data class Expense(
-    val id: String,
-    val title: String,
-    val amount: Double,
+/** An amount in its own currency. Saved amounts are never converted; only display totals use [Rates]. */
+interface Priced {
+    val amount: Double
+
+    /** The currency of [amount]. */
+    val currency: Currency
+}
+
+/** An expense or an income: an amount that happened on a day. */
+sealed interface Posting : Priced {
+    val id: String
+
     /** ISO date, yyyy-MM-dd. */
-    val date: String,
+    val date: String
+}
+
+data class Expense(
+    override val id: String,
+    val title: String,
+    override val amount: Double,
+    override val date: String,
     val category: String,
-    /** The currency of [amount]. Amounts are never converted. */
-    val currency: Currency,
+    override val currency: Currency,
     /** Set when this expense is a payment for a project. */
     val projectId: String? = null,
     /** Set when the payment settles one planned row of that project (the row's id). */
     val planRef: String? = null,
-)
+) : Posting
+
+/** Money received. Used by the Accounting dashboard; like an expense it has its own currency, but no category. */
+data class Income(
+    override val id: String,
+    val title: String,
+    override val amount: Double,
+    override val date: String,
+    override val currency: Currency,
+) : Posting
 
 /** Stable ids saved with each expense. The UI maps them to names in the phone's language. */
 val CATEGORIES = listOf(
@@ -53,18 +76,25 @@ fun isFreeName(name: String, taken: List<String>): Boolean {
 
 enum class ThemeMode { Auto, Light, Dark }
 
-fun List<Expense>.total(): Double = sumOf { it.amount }
+/** What Home shows: the monthly budget, or income and expenses with their balance. */
+enum class DashboardMode { Budget, Accounting }
 
-/** Expenses dated inside [period]. */
-fun List<Expense>.inPeriod(period: Period): List<Expense> = filter { period.contains(it.date) }
+/** The sections of the bottom bar. A [locked] one is always shown: Settings is the only way back to the choice. */
+enum class Tab(val locked: Boolean = false) { Home, Projects, Assets, Settings(true) }
 
-/** One currency's expenses, or all of them when [currency] is null (Total). */
-fun List<Expense>.inCurrency(currency: Currency?): List<Expense> =
+/** The sum of the amounts as they are: use it on one currency only. */
+fun List<Priced>.total(): Double = sumOf { it.amount }
+
+/** Entries dated inside [period]. */
+fun <T : Posting> List<T>.inPeriod(period: Period): List<T> = filter { period.contains(it.date) }
+
+/** One currency's entries, or all of them when [currency] is null (Total). */
+fun <T : Priced> List<T>.inCurrency(currency: Currency?): List<T> =
     if (currency == null) this else filter { it.currency == currency }
 
-/** Spend per currency, in the order of [Currency]. Currencies are never added together. */
-fun List<Expense>.byCurrency(): List<Pair<Currency, Double>> =
+/** Sum per currency, in the order of [Currency]. Currencies are never added together here. */
+fun List<Priced>.byCurrency(): List<Pair<Currency, Double>> =
     groupBy { it.currency }.map { (currency, items) -> currency to items.total() }.sortedBy { it.first.ordinal }
 
-/** Newest date first; on the same day the expense added last comes first. */
-fun List<Expense>.newestFirst(): List<Expense> = asReversed().sortedByDescending { it.date }
+/** Newest date first; on the same day the entry added last comes first. */
+fun <T : Posting> List<T>.newestFirst(): List<T> = asReversed().sortedByDescending { it.date }

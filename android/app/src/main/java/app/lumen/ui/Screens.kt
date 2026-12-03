@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,18 +32,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lumen.R
 import app.lumen.data.Category
 import app.lumen.data.Currency
+import app.lumen.data.DashboardMode
 import app.lumen.data.Expense
+import app.lumen.data.Income
 import app.lumen.data.Ledger
+import app.lumen.data.Posting
+import app.lumen.data.Rates
+import app.lumen.data.Tab
 import app.lumen.data.ThemeMode
 import app.lumen.data.Period
 import app.lumen.data.byCurrency
+import app.lumen.data.convertedTo
 import app.lumen.data.create
 import app.lumen.data.isFreeName
 import app.lumen.data.inCurrency
@@ -73,19 +80,20 @@ private fun MonthNote(month: YearMonth, today: LocalDate) {
     Text(text, color = palette.muted)
 }
 
-/** The currencies the menu offers: the main one, the one on screen and every one with an expense. */
-internal fun currenciesInUse(expenses: List<Expense>, main: Currency, shown: Currency?): List<Currency> =
-    Currency.entries.filter { c -> c == main || c == shown || expenses.any { it.currency == c } }
-
 /**
  * The dashboard for the chosen period and currency, with the matching history underneath: open by default, newest first, one block per day.
- * The budget ring needs a whole month in the main currency; every other view shows what was spent.
+ * Budget mode: the budget ring needs a whole month in the main currency; every other view shows what was spent.
+ * Accounting mode: income, expenses and their balance; History then holds the income too.
  */
 @Composable
 internal fun HomeScreen(
     expenses: List<Expense>,
+    income: List<Income>,
+    dashboard: DashboardMode,
+    rates: Rates,
     budget: Double,
     main: Currency,
+    currencies: List<Currency>,
     period: Period,
     shown: Currency?,
     onPeriod: (Period) -> Unit,
@@ -93,15 +101,25 @@ internal fun HomeScreen(
     onAdd: () -> Unit,
     onBudget: () -> Unit,
     onDelete: (String) -> Unit,
+    onDeleteIncome: (String) -> Unit,
 ) {
     val today = LocalDate.now()
+    val accounting = dashboard == DashboardMode.Accounting
     val inView = remember(expenses, period, shown) { expenses.inPeriod(period).inCurrency(shown) }
-    val days = remember(inView) { inView.newestFirst().groupBy { it.date }.toList() }
+    val incomeInView = remember(income, period, shown) { income.inPeriod(period).inCurrency(shown) }
+    val entries = remember(inView, incomeInView, accounting) {
+        val all: List<Posting> = if (accounting) inView + incomeInView else inView
+        all.newestFirst()
+    }
+    val days = remember(entries) { entries.groupBy { it.date }.toList() }
     val month = period.month
+    val hasAny = expenses.isNotEmpty() || (accounting && income.isNotEmpty())
     var historyOpen by rememberSaveable { mutableStateOf(true) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Dimens.screen)) {
-        item { ViewBar(period, shown, currenciesInUse(expenses, main, shown), onPeriod, onShown) }
-        if (shown == main && month != null) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = Dimens.sectionPadding) {
+        item { ViewBar(period, shown, currencies, onPeriod, onShown) }
+        if (accounting) {
+            item { AccountingSummary(incomeInView, inView, shown ?: main, rates) }
+        } else if (shown == main && month != null) {
             val spent = inView.total()
             val available = budget - spent
             item { MonthNote(month, today) }
@@ -119,27 +137,64 @@ internal fun HomeScreen(
         } else {
             item { SpentSummary(inView.byCurrency()) }
         }
-        if (expenses.isEmpty()) item { PromptCard(stringResource(R.string.add_first), stringResource(R.string.add_first_hint), onAdd) }
-        if (expenses.isNotEmpty() && inView.isEmpty()) {
+        if (!hasAny) item { PromptCard(stringResource(R.string.add_first), stringResource(R.string.add_first_hint), onAdd) }
+        if (hasAny && entries.isEmpty()) {
             item { Text(stringResource(R.string.nothing_spent), color = palette.muted, modifier = Modifier.padding(top = 16.dp)) }
         }
-        if (inView.isNotEmpty()) {
-            item { HistoryHeader(inView.size, historyOpen) { historyOpen = !historyOpen } }
+        if (entries.isNotEmpty()) {
+            item { HistoryHeader(entries.size, historyOpen) { historyOpen = !historyOpen } }
             if (historyOpen) {
                 days.forEachIndexed { index, (date, day) ->
                     item(key = "day:$date") { DayHeader(date, first = index == 0) }
-                    items(day, key = { it.id }) { e ->
-                        // The comment is optional; without one the category is the title.
-                        TxRow(
-                            e.title.ifBlank { categoryName(e.category) },
-                            "\u2212" + money(e.amount, e.currency, 2),
-                            if (e.title.isBlank()) null else categoryName(e.category),
-                            trailing = { DeleteLink { onDelete(e.id) } },
-                        )
+                    items(day, key = { (if (it is Income) "i:" else "e:") + it.id }) { entry ->
+                        when (entry) {
+                            // The comment is optional; without one the category is the title.
+                            is Expense -> TxRow(
+                                entry.title.ifBlank { categoryName(entry.category) },
+                                "\u2212" + money(entry.amount, entry.currency, 2),
+                                if (entry.title.isBlank()) null else categoryName(entry.category),
+                                trailing = { DeleteLink { onDelete(entry.id) } },
+                            )
+                            is Income -> TxRow(
+                                entry.title.ifBlank { stringResource(R.string.income) },
+                                "+" + money(entry.amount, entry.currency, 2),
+                                amountColor = palette.good,
+                                trailing = { DeleteLink { onDeleteIncome(entry.id) } },
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * Income on the left in green, expenses on the right in red, the balance below. One currency shows that currency's entries as they are.
+ * Total counts every entry in [target] (the main currency) at the saved rates and says how many had no rate yet.
+ */
+@Composable
+private fun AccountingSummary(income: List<Income>, expenses: List<Expense>, target: Currency, rates: Rates) {
+    val earned = income.convertedTo(target, rates)
+    val spent = expenses.convertedTo(target, rates)
+    val skipped = earned.unconverted.size + spent.unconverted.size
+    Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth()) {
+            SummaryColumn(stringResource(R.string.incomes), money(earned.total, target), palette.good, Modifier.weight(1f))
+            SummaryColumn(stringResource(R.string.expenses), money(spent.total, target), palette.danger, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(28.dp))
+        Text(stringResource(R.string.balance), color = palette.muted)
+        Heading(money(earned.total - spent.total, target), 40.sp)
+        if (skipped > 0) Text(stringResource(R.string.no_rate_note, skipped), color = palette.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun SummaryColumn(label: String, amount: String, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = palette.muted, fontSize = 13.sp, maxLines = 1)
+        Text(amount, color = color, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -185,13 +240,25 @@ private fun themeText(mode: ThemeMode): Int = when (mode) {
     ThemeMode.Dark -> R.string.theme_dark
 }
 
+private fun dashboardText(mode: DashboardMode): Int = when (mode) {
+    DashboardMode.Budget -> R.string.dashboard_budget
+    DashboardMode.Accounting -> R.string.dashboard_accounting
+}
+
 @Composable
 internal fun SettingsScreen(
     currency: Currency,
     theme: ThemeMode,
     ledger: Ledger,
+    enabled: Set<Currency>,
+    dashboard: DashboardMode,
+    hiddenTabs: Set<Tab>,
+    rates: Rates,
     onCurrency: (Currency) -> Unit,
     onTheme: (ThemeMode) -> Unit,
+    onEnabled: (Set<Currency>) -> Unit,
+    onDashboard: (DashboardMode) -> Unit,
+    onHiddenTabs: (Set<Tab>) -> Unit,
     onRestore: (Ledger) -> Unit,
 ) {
     val context = LocalContext.current
@@ -211,6 +278,37 @@ internal fun SettingsScreen(
         Heading(stringResource(R.string.currency), 18.sp, Modifier.padding(top = 20.dp))
         Text(stringResource(R.string.currency_help), color = palette.muted, fontSize = 13.sp)
         CurrencyPicker(currency, onCurrency, Modifier.padding(top = 10.dp), wide = true)
+        Heading(stringResource(R.string.currencies), 18.sp, Modifier.padding(top = 20.dp))
+        Text(stringResource(R.string.currencies_help), color = palette.muted, fontSize = 13.sp)
+        Currency.entries.forEach { c ->
+            // The main currency stays ticked: it is where new expenses start.
+            CheckRow(currencyLabel(c), c in enabled, enabled = c != currency) { on -> onEnabled(if (on) enabled + c else enabled - c) }
+        }
+        Text(
+            if (rates.updated > 0) stringResource(R.string.rates_updated, shortDate(rates.updatedOn.toString())) else stringResource(R.string.rates_never),
+            color = palette.muted,
+            fontSize = 13.sp,
+        )
+        Heading(stringResource(R.string.dashboard), 18.sp, Modifier.padding(top = 20.dp))
+        Text(stringResource(R.string.dashboard_help), color = palette.muted, fontSize = 13.sp)
+        val dashboardNames = DashboardMode.entries.associateWith { stringResource(dashboardText(it)) }
+        MenuButton(
+            dashboardNames.getValue(dashboard),
+            DashboardMode.entries,
+            { dashboardNames.getValue(it) },
+            { it == dashboard },
+            stringResource(R.string.dashboard),
+            onDashboard,
+            Modifier.padding(top = 10.dp),
+            wide = true,
+        )
+        Heading(stringResource(R.string.bottom_bar), 18.sp, Modifier.padding(top = 20.dp))
+        Text(stringResource(R.string.bottom_bar_help), color = palette.muted, fontSize = 13.sp)
+        Tab.entries.forEach { tab ->
+            CheckRow(stringResource(tab.label()), tab !in hiddenTabs, enabled = !tab.locked) { on ->
+                onHiddenTabs(if (on) hiddenTabs - tab else hiddenTabs + tab)
+            }
+        }
         Heading(stringResource(R.string.theme), 18.sp, Modifier.padding(top = 20.dp))
         val themeNames = ThemeMode.entries.associateWith { stringResource(themeText(it)) }
         MenuButton(
@@ -245,20 +343,26 @@ internal fun SettingsScreen(
 internal fun AddScreen(
     categories: List<Category>,
     startCurrency: Currency,
+    currencies: List<Currency>,
+    accounting: Boolean,
     onClose: () -> Unit,
     onNewCategory: (Category) -> Unit,
     onRenameCategory: (id: String, name: String) -> Unit,
     onDeleteCategory: (String) -> Unit,
     onSave: (comment: String, amount: Double, category: String, currency: Currency) -> Unit,
+    onSaveIncome: (comment: String, amount: Double, currency: Currency) -> Unit,
 ) {
     // The form keeps its state while a category is being edited: the editor is drawn in its place, not on a new screen.
     var comment by rememberSaveable { mutableStateOf("") }
     var amount by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var currency by rememberSaveable { mutableStateOf(startCurrency) }
+    var isIncome by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    // Income is entered in Accounting mode only; Budget mode has the expense form alone.
+    val asIncome = accounting && isIncome
     val named = categories.visibleIds().map { it to categoryName(it) }
     val toEdit = named.firstOrNull { it.first == editing }
     if (toEdit != null) {
@@ -272,39 +376,50 @@ internal fun AddScreen(
     } else {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen)) {
             CloseLink(onClose)
-            Heading(stringResource(R.string.new_expense), 28.sp, Modifier.padding(vertical = 12.dp))
-            AmountField(amount, { amount = it }, currency) { currency = it }
+            Heading(stringResource(if (asIncome) R.string.new_income else R.string.new_expense), 28.sp, Modifier.padding(vertical = 12.dp))
+            if (accounting) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Choice(stringResource(R.string.expense), !asIncome, Modifier.weight(1f)) { isIncome = false }
+                    Choice(stringResource(R.string.income), asIncome, Modifier.weight(1f)) { isIncome = true }
+                }
+            }
+            AmountField(amount, { amount = it }, currency, currencies) { currency = it }
             Spacer(Modifier.height(8.dp))
             Field(comment, stringResource(R.string.comment), { comment = it })
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.category), color = palette.muted)
-            named.forEach { (id, name) ->
-                val selected = id == category
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (selected) "\u25CF  " + name else name,
-                        color = if (selected) categoryColor(id) else palette.muted,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.weight(1f).selectable(selected, role = Role.RadioButton) { category = id }.padding(vertical = 12.dp),
-                    )
-                    IconAction(R.drawable.ic_edit, stringResource(R.string.edit_named, name)) { editing = id }
-                    IconAction(R.drawable.ic_delete, stringResource(R.string.delete_named, name)) { deleting = id }
+            if (!asIncome) {
+                Text(stringResource(R.string.category), color = palette.muted)
+                named.forEach { (id, name) ->
+                    val selected = id == category
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (selected) "\u25CF  " + name else name,
+                            color = if (selected) categoryColor(id) else palette.muted,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            modifier = Modifier.weight(1f).selectable(selected, role = Role.RadioButton) { category = id }.padding(vertical = 12.dp),
+                        )
+                        IconAction(R.drawable.ic_edit, stringResource(R.string.edit_named, name)) { editing = id }
+                        IconAction(R.drawable.ic_delete, stringResource(R.string.delete_named, name)) { deleting = id }
+                    }
                 }
+                Text(
+                    "+  " + stringResource(R.string.new_category),
+                    color = palette.accent,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.touch).clickable { adding = true }.padding(vertical = 12.dp),
+                )
+                Spacer(Modifier.height(12.dp))
             }
-            Text(
-                "+  " + stringResource(R.string.new_category),
-                color = palette.accent,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.touch).clickable { adding = true }.padding(vertical = 12.dp),
-            )
-            Spacer(Modifier.height(12.dp))
-            val value = parseAmount(amount)
+            val value = parseAmount(amount)?.takeIf { it > 0 }
             val chosen = category
             Button(
-                onClick = { if (value != null && value > 0 && chosen != null) onSave(comment.trim(), value, chosen, currency) },
-                enabled = value != null && value > 0 && chosen != null,
+                onClick = {
+                    if (value != null && asIncome) onSaveIncome(comment.trim(), value, currency)
+                    if (value != null && !asIncome && chosen != null) onSave(comment.trim(), value, chosen, currency)
+                },
+                enabled = value != null && (asIncome || chosen != null),
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.save_expense)) }
+            ) { Text(stringResource(if (asIncome) R.string.save_income else R.string.save_expense)) }
         }
     }
     if (adding) {

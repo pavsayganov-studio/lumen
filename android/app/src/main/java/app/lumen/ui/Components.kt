@@ -218,6 +218,8 @@ internal fun Detail(title: String, subtitle: String? = null, onClose: (() -> Uni
         }
         Spacer(Modifier.height(20.dp))
         body()
+        // A section screen (no close action) keeps the floating Add button off its last row.
+        if (onClose == null) Spacer(Modifier.height(Dimens.fabClearance))
     }
 }
 
