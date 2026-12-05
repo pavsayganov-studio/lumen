@@ -82,7 +82,8 @@ private fun MonthNote(month: YearMonth, today: LocalDate) {
 
 /**
  * The dashboard for the chosen period and currency, with the matching history underneath: open by default, newest first, one block per day.
- * Budget mode: the budget ring needs a whole month in the main currency; every other view shows what was spent.
+ * Budget mode: a whole month in one currency shows the ring (main currency: left to spend; another currency: spent, ring empty,
+ * because the budget is in the main currency only); a date range or Total shows what was spent.
  * Accounting mode: income, expenses and their balance; History then holds the income too.
  */
 @Composable
@@ -119,19 +120,24 @@ internal fun HomeScreen(
         item { ViewBar(period, shown, currencies, onPeriod, onShown) }
         if (accounting) {
             item { AccountingSummary(incomeInView, inView, shown ?: main, rates) }
-        } else if (shown == main && month != null) {
+        } else if (shown != null && month != null) {
             val spent = inView.total()
-            val available = budget - spent
             item { MonthNote(month, today) }
-            item { BudgetRing(if (budget > 0) spent / budget else 0.0, money(available)) }
-            item {
-                Row(Modifier.fillMaxWidth()) {
-                    Stat(stringResource(R.string.budget), money(budget), Modifier.weight(1f), onBudget)
-                    Stat(stringResource(R.string.spent), money(spent), Modifier.weight(1f))
-                    Stat(stringResource(R.string.available), money(available), Modifier.weight(1f))
+            if (shown == main) {
+                val available = budget - spent
+                item { BudgetRing(if (budget > 0) spent / budget else 0.0, money(available)) }
+                item {
+                    Row(Modifier.fillMaxWidth()) {
+                        Stat(stringResource(R.string.budget), money(budget), Modifier.weight(1f), onBudget)
+                        Stat(stringResource(R.string.spent), money(spent), Modifier.weight(1f))
+                        Stat(stringResource(R.string.available), money(available), Modifier.weight(1f))
+                    }
                 }
+                if (budget <= 0) item { PromptCard(stringResource(R.string.set_budget), stringResource(R.string.set_budget_hint), onBudget) }
+            } else {
+                // The budget is in the main currency only: another currency gets the same ring, empty, with what was spent.
+                item { BudgetRing(0.0, money(spent, shown), stringResource(R.string.spent)) }
             }
-            if (budget <= 0) item { PromptCard(stringResource(R.string.set_budget), stringResource(R.string.set_budget_hint), onBudget) }
         } else if (shown != null) {
             item { SpentSummary(listOf(shown to inView.total())) }
         } else {

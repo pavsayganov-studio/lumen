@@ -116,10 +116,6 @@ export function todayISO(now: Date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-export function currentMonthKey(now = new Date()) {
-  return monthKey(now.getFullYear(), now.getMonth() + 1);
-}
-
 export function shiftMonth(key: string, delta: number) {
   const { year, month } = parseMonth(key);
   const d = new Date(year, month - 1 + delta, 1);

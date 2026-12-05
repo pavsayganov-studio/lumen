@@ -59,8 +59,9 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   (Expense / Income switch) and shows in History with a green plus. The ring and Budget figures stay Budget-mode only.
 - Android Home shows one period and one currency (`ViewBar`, `Controls.kt`). Period: the current calendar month by default, or a
   date range from the calendar (`Period`). Currency: Total or any currency in use. Neither is saved.
-  History lists only what is in view. The budget ring and the Budget and Available
-  figures appear only for a whole month in the main currency; every other view shows Spent.
+  History lists only what is in view. A whole month in one currency shows the ring: in the main currency with Budget, Spent and
+  Available, in any other currency empty with what was spent (the budget is in the main currency only). A date range or Total shows
+  Spent only.
 - Android categories: the built-in English ids plus categories the person creates (`Category`: id `c<millis>`, the name as typed, a color
   from a fixed list). Saved under key `categories` and in the backup. Names are unique ignoring case among the categories shown.
   Built-in names come from `categoryName`; custom ones are shown as typed. Any category can be renamed (pencil on the Add screen opens the

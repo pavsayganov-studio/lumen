@@ -64,7 +64,7 @@ Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only: the web client is u
 - Currencies: KZT, UZS, AZN, AMD, KGS, TJS added to `Currency` (`data/Money.kt`) next to EUR, USD, RUB, BYN. `Currency.sign()` falls back to the ISO code when the font lacks the glyph.
 - Each `Expense` and `Project` has a `currency`. Storage and backup write it; reading a record without one (older saves, backup version 1) uses the main currency from Settings. Backup is now version 2 and also holds `categories`.
 - Home and Insights: `ViewBar` = period title (left) + currency menu (right). State lives in `LumenApp` (`period`, `viewCode`), shared and not saved. `viewCode` is a currency name or empty for Total. After saving an expense in another currency Home switches to that currency, so the expense is in view.
-- Home: whole month in the main currency keeps the ring and the Budget/Spent/Available figures; every other view shows Spent only (Total: one line per currency). History is the expenses in view.
+- Home: a whole month in one currency shows the ring. The main currency keeps the Budget/Spent/Available figures; another currency shows the ring empty with what was spent, because the budget is in the main currency only. A date range or Total shows Spent only (Total: one line per currency). History is the expenses in view.
 - Period: `data/Period.kt`; a range is picked in `DateRangePicker` (Material 3), opened from the month dialog ("Date range").
 - Categories: `Category` in `data/Model.kt`, key `categories` in SharedPreferences, created on the Add screen, deletable while unused. `LocalCategories` feeds `categoryName` and `categoryColor`.
 - Projects: the currency is chosen when a project is created and fixed afterwards; payments inherit it.

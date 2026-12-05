@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android: Home keeps the ring for every currency picked in the upper-right menu. The main currency shows Budget, Spent and Available as before; another currency shows the same ring, empty, with what was spent, because the budget is in the main currency only. A date range or Total still lists what was spent.
+- Repo: removed the unused `currentMonthKey` (web) and the unreferenced screenshots in `attachments/`.
 - Android: Settings lists the currencies; tick the ones you use. Every currency menu and picker (Home, Assets, the amount field, new project) offers only those.
 - Android: exchange rates from Google Finance for the ticked currencies, refreshed in the background every 24 hours while online (WorkManager 2.12.0). Only currency codes are sent. The Assets total now converts every account; amounts without a rate are listed beside it.
 - Android: Home dashboard mode in Settings. **Budget** is the same as before. **Accounting** shows income in green on the left, expenses in red on the right and the balance below; Total converts to the main currency. Income is entered on the Add screen in this mode. Backup is version 4 (income); older backups still restore.

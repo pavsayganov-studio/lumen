@@ -165,7 +165,7 @@ internal fun Choice(label: String, selected: Boolean, modifier: Modifier = Modif
 }
 
 @Composable
-internal fun BudgetRing(fraction: Double, amount: String) {
+internal fun BudgetRing(fraction: Double, amount: String, label: String = stringResource(R.string.left_to_spend)) {
     val p = palette
     Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(260.dp)) {
@@ -197,7 +197,7 @@ internal fun BudgetRing(fraction: Double, amount: String) {
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Heading(amount, 40.sp)
-            Text(stringResource(R.string.left_to_spend), color = p.muted)
+            Text(label, color = p.muted)
         }
     }
 }
