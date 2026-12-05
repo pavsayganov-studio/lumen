@@ -61,6 +61,7 @@ jobs:
           keystore_password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           key_alias: ${{ secrets.ANDROID_KEY_ALIAS }}
           key_password: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          adi_snippet: ${{ vars.ADI_REGISTRATION_SNIPPET }}
 
       - name: Publish GitHub release
         if: github.ref_type == 'tag' || inputs.publish

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- CI: Build Release can prove ownership of the signing key for Android developer verification. Save the Console's snippet as the repository variable `ADI_REGISTRATION_SNIPPET`; the APK then carries `assets/adi-registration.properties`. The run summary shows the signing certificate's SHA-256, and the APK signature is verified with apksigner.
+- Docs: how Play Protect really behaves, the registration steps, and limited distribution is up to 50 devices (was 20).
 - Android: Home keeps the ring for every currency picked in the upper-right menu. The main currency shows Budget, Spent and Available as before; another currency shows the same ring, empty, with what was spent, because the budget is in the main currency only. A date range or Total still lists what was spent.
 - Repo: removed the unused `currentMonthKey` (web) and the unreferenced screenshots in `attachments/`.
 - Android: Settings lists the currencies; tick the ones you use. Every currency menu and picker (Home, Assets, the amount field, new project) offers only those.

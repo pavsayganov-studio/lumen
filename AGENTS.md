@@ -117,11 +117,15 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   `versionCode`. Never ship a debug-signed APK over a release one; uninstalling erases the data.
 
 ## Android distribution and Play Protect
-- Play Protect scans apps installed from outside Google Play and may ask for a scan or show a warning. Code cannot turn that off.
+- Play Protect scans apps installed from outside Google Play and asks about an APK it has not seen (it knows APKs by hash, so every release
+  is new). Code cannot turn that off and appeals do not remove it. Steps and the registration walk-through: `HANDOFF.md`, Play Protect.
 - Google's developer verification (apps must come from a registered developer and key) is enforced from September 2026 in Brazil,
-  Indonesia, Singapore and Thailand, and worldwide from 2027. Free limited-distribution registration (no ID, up to 20 devices) exists
-  for personal builds: Android Developer Console, register package `app.lumen` with the release signing key.
+  Indonesia, Singapore and Thailand, and worldwide from 2027. A free limited distribution account (no ID, up to 50 authorized devices)
+  covers personal builds: Android Developer Console, register package `app.lumen` with the release signing key.
   Check https://developer.android.com/developer-verification before relying on dates.
+- Build Release reads the repository variable `ADI_REGISTRATION_SNIPPET` (the Console's ownership snippet, not a secret) into
+  `assets/adi-registration.properties`, verifies the signature with apksigner and shows the certificate SHA-256 in the run summary.
+  The generated file is git-ignored. Never commit a keystore.
 - Keep what builds reputation: one package name, one release key, release (not debug) APKs from GitHub Releases.
 
 ## Spec 0.3.0 (planned, not built)

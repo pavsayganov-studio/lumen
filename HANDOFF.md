@@ -55,7 +55,15 @@ Version 0.2.0 (rules in `AGENTS.md`, look in `DESIGN.md`):
 
 ## Play Protect
 
-Play Protect scans apps installed outside Google Play and can ask for a scan or warn; code cannot switch it off. Developer verification (registered developer and key) is enforced from September 2026 in Brazil, Indonesia, Singapore and Thailand, worldwide from 2027. For personal use, register `app.lumen` with the release key as limited distribution in the Android Developer Console (free, no ID, up to 20 devices), or later publish on Google Play. Always install the release APK, never a debug one, and never change the key or package: an update with a different key cannot install over the old app and uninstalling erases the data.
+Play Protect scans apps installed outside Google Play. It knows an APK by its hash, so every new release is unseen and it asks "Send app for security check" or "App scan recommended"; Google says appeals do not remove that prompt, and Scan app clears only that build. Code cannot switch it off. What the repo does: one package (`app.lumen`), one release key, release APKs only, only `INTERNET` and `ACCESS_NETWORK_STATE` declared, `targetSdk` inside the supported window (the "built for an older Android" warning starts more than two API levels behind).
+
+What removes the prompt is being known to Google: Android developer verification (required on certified devices from September 2026 in Brazil, Indonesia, Singapore and Thailand, worldwide from 2027) or Google Play. A free limited distribution account in the Android Developer Console needs no government ID (a Google Account with 2-step verification and a payments profile) and allows up to 50 authorized devices. Registration:
+1. Console, Package names, Register package name `app.lumen`; enter the release certificate's SHA-256 (Build Release run summary, "Signing certificate SHA-256").
+2. The Console shows an ownership snippet. Save it as the repository variable `ADI_REGISTRATION_SNIPPET` (Settings, Secrets and variables, Actions, Variables). Build Release writes it to `assets/adi-registration.properties` and checks that it is in the APK.
+3. Run Build Release by hand (Publish off) and upload that APK in the Console to prove key ownership.
+4. Authorize the phone in the Console (scan its QR code on the phone).
+
+Always install the release APK, never a debug one, and never change the key or package: an update with a different key cannot install over the old app and uninstalling erases the data.
 
 ## Android: currencies, periods, categories (after 0.2.0, not released)
 

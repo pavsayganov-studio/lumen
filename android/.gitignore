@@ -9,3 +9,6 @@ captures/
 *.jks
 .idea/
 *.iml
+
+# Written by CI from the ADI_REGISTRATION_SNIPPET variable; the snippet is not kept in git.
+app/src/main/assets/adi-registration.properties
