@@ -32,13 +32,13 @@ Shopping `#8B7CFF`, Entertainment `#F6C445`, Health `#34D399`.
 - Cards: ink at 6% over bg, no border. Dividers are avoided; spacing separates. The one exception is the hairline between days in History.
 
 ## Components
-- **Bottom bar**: up to four sections (Home, Projects, Assets, Settings), each switchable in Settings; Settings is always there. Always visible.
+- **Bottom bar**: Home first and Settings last, always there; Projects and Assets between them can be switched off and moved with arrows in Settings. Always visible.
   Selected = accent icon and label on a 16% accent indicator.
 - **Add button**: 56dp circle floating in the lower-right corner of the section screens, 20dp from the edges, above the bar. Accent gradient
   (`accentFrom → accentTo`), `onAccent` plus icon, accent glow. Lists end with `Dimens.fabClearance` so it never covers the last row. Hidden on the
   Add screen and the forms, where Save sits.
 - **Check row** (`CheckRow`): checkbox and label, the whole 48dp row toggles; accent when checked. A locked row is checked and dimmed. Used for the
-  bottom-bar tabs in Settings.
+  bottom-bar tabs in Settings, each row followed by two 48dp arrow buttons (up, down; dimmed at the ends, a blank of the same width on the pinned rows).
 - **Accounting summary**: two columns, income (label muted 13sp, amount 22sp semibold in `good`) on the left and expenses (same, in `danger`) on the
   right; below them the muted "Balance" and the 40sp balance, with a muted note when some amounts had no rate.
 - **Period title**: month and year with a ▾, or a date range (one step smaller). Tap opens a year stepper and a 3×4 month grid; "Date range" opens the calendar (tap the first day, then the last). Used on Home.
@@ -48,7 +48,7 @@ Shopping `#8B7CFF`, Entertainment `#F6C445`, Health `#34D399`.
   width). Inside an amount field it is the narrow form: the currency sign only, at the right edge.
   Checklist form (`checklist = true`): every row has a check box (accent when ticked, dimmed when locked), the full name and a muted ISO code
   at the right; the menu stays open while ticking. Used for Needed currencies in Settings (full width; the button lists the ticked codes).
-- **Currency chips**: every currency by ISO code, four to a row, as Choice chips. Used in the new-project form.
+- **Form page** (`FormScreen`): Close, a 28sp title, then the fields, all `Dimens.gap` (12dp) apart. The project kind and currency are drop-downs with a small muted title above the value, the same look as a date field.
 - **Category list** (Add): all categories as colored text rows, none selected when the screen opens. Each row ends in a pencil (opens the
   category editor in place of the form) and a trash (asks first): 22dp muted icons in 48dp targets. "+ New category" in accent below the rows.
 - **History**: a section header with the count and ▾/▴, open by default. Rows are grouped by day, newest first: a muted date, then that
@@ -57,8 +57,13 @@ Shopping `#8B7CFF`, Entertainment `#F6C445`, Health `#34D399`.
   tapped, muted "As of" date and "Rates updated" date; currencies without a rate beneath as not converted), then the add-account button (a prompt card while there are none), then one row per account; a tap opens its card.
 - **Progress bar**: 8dp, rounded, accent gradient on ink 8%. Used for a project's paid share.
 - **Row (`TxRow`)**: title truncates, amount stays; subtitle muted 13sp. Paid rows ✓ in good, due rows amount in danger.
-- **Dialogs** (`FormDialog`): bg surface, title 20sp, accent confirm, muted cancel. Dates use the system date picker.
+- **Dialogs** (`FormDialog`): bg surface, card radius, title 20sp, fields 12dp apart; a quiet muted Cancel and a filled confirm button (accent, or danger red for a deletion, dimmed while the form is not valid). New category: a dot in the color it will get, the name field, a length counter. Dates use the system date picker.
 - **Choice chips**: 48dp, accent fill when selected.
+
+## Mark and ring
+The app icon and the Home ring share one geometry: a full track, a cyan arc from 141 to 39 degrees (clockwise, over the top), an orange segment centred at the bottom
+(65 to 115 degrees), equal gaps, mirror-symmetric about the vertical axis; the spark sits at the exact centre. The Home ring has the track and the fill in one
+stroke width, the fill starts at the top (12 o'clock) and is lit from top to bottom.
 
 ## Changes in 0.2.0
 - Palette gained `accentFrom`, `accentTo` and `danger`; the budget ring now uses the palette gradient (it was a fixed dark-theme cyan, wrong in Light).

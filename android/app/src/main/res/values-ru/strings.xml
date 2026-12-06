@@ -125,7 +125,7 @@
     <string name="dashboard_budget">Бюджет</string>
     <string name="dashboard_accounting">Учёт</string>
     <string name="bottom_bar">Нижняя панель</string>
-    <string name="bottom_bar_help">Выберите вкладки, которые показывать. «Настройки» остаются всегда.</string>
+    <string name="bottom_bar_help">«Главная» и «Настройки» есть всегда. Отметьте вкладки, которые показывать, и переставляйте их стрелками. Кнопка + остаётся всегда.</string>
     <string name="next_currency">Следующая валюта</string>
     <string name="cur_eur">Евро</string>
     <string name="cur_usd">Доллар США</string>
@@ -137,4 +137,8 @@
     <string name="cur_amd">Армянский драм</string>
     <string name="cur_kgs">Киргизский сом</string>
     <string name="cur_tjs">Таджикский сомони</string>
+    <string name="move_up_named">Переместить «%1$s» выше</string>
+    <string name="move_down_named">Переместить «%1$s» ниже</string>
+    <string name="project_kind">Тип</string>
+    <string name="project_currency">Валюта</string>
 </resources>

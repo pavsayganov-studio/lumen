@@ -113,13 +113,9 @@ internal fun AssetEditor(
     var deleting by rememberSaveable { mutableStateOf(false) }
     val value = parseAmount(amount)
     val valid = value != null && bank.isNotBlank()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen)) {
-        CloseLink(onClose)
-        Heading(stringResource(R.string.bank_account), 28.sp, Modifier.padding(vertical = 12.dp))
+    FormScreen(stringResource(R.string.bank_account), onClose) {
         Field(bank, stringResource(R.string.bank_name), { bank = it })
-        Spacer(Modifier.height(8.dp))
         AmountField(amount, { amount = it }, currency, currencies) { currency = it }
-        Spacer(Modifier.height(12.dp))
         Button(
             onClick = { if (value != null && bank.isNotBlank()) onSave(Asset(initial?.id ?: "a${System.currentTimeMillis()}", bank.trim(), value, currency)) },
             enabled = valid,
@@ -128,7 +124,7 @@ internal fun AssetEditor(
         if (initial != null) ActionLink(stringResource(R.string.delete_account), color = palette.danger) { deleting = true }
     }
     if (deleting) {
-        FormDialog(stringResource(R.string.delete_account), stringResource(R.string.delete), { deleting = false; onDelete() }, { deleting = false }) {
+        FormDialog(stringResource(R.string.delete_account), stringResource(R.string.delete), { deleting = false; onDelete() }, { deleting = false }, destructive = true) {
             Text(stringResource(R.string.delete_account_ask), color = palette.muted)
         }
     }

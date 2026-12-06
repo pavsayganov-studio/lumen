@@ -79,8 +79,19 @@ enum class ThemeMode { Auto, Light, Dark }
 /** What Home shows: the monthly budget, or income and expenses with their balance. */
 enum class DashboardMode { Budget, Accounting }
 
-/** The sections of the bottom bar. A [locked] one is always shown: Settings is the only way back to the choice. */
-enum class Tab(val locked: Boolean = false) { Home, Projects, Assets, Settings(true) }
+/** The sections of the bottom bar. A [locked] one is always shown and does not move: Home is first and Settings last. */
+enum class Tab(val locked: Boolean = false) { Home(true), Projects, Assets, Settings(true) }
+
+/** The bar from left to right before anything is hidden: Home, the other tabs in [order], Settings. */
+fun barOrder(order: List<Tab>): List<Tab> = listOf(Tab.Home) + order.filter { !it.locked } + Tab.Settings
+
+/** [tab] moved [by] places among the movable tabs; the list itself when it cannot move that far. */
+fun List<Tab>.moved(tab: Tab, by: Int): List<Tab> {
+    val from = indexOf(tab)
+    val to = from + by
+    if (from < 0 || to !in indices) return this
+    return toMutableList().also { it.add(to, it.removeAt(from)) }
+}
 
 /** The sum of the amounts as they are: use it on one currency only. */
 fun List<Priced>.total(): Double = sumOf { it.amount }

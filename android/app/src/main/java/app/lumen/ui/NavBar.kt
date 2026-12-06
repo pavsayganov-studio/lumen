@@ -45,9 +45,9 @@ internal fun Tab.label(): Int = when (this) {
     Tab.Settings -> R.string.nav_settings
 }
 
-/** The bottom bar: every section the person has not switched off in Settings. It is on every screen, the editors included. [selected] is null while Add is open. */
+/** The bottom bar: [tabs], already in order and without the ones switched off. It is on every screen, the editors included. [selected] is null while Add is open. */
 @Composable
-internal fun BottomBar(selected: Screen?, hidden: Set<Tab>, onSelect: (Screen) -> Unit) {
+internal fun BottomBar(selected: Screen?, tabs: List<Tab>, onSelect: (Screen) -> Unit) {
     val p = palette
     val colors = NavigationBarItemDefaults.colors(
         selectedIconColor = p.accent,
@@ -57,7 +57,7 @@ internal fun BottomBar(selected: Screen?, hidden: Set<Tab>, onSelect: (Screen) -
         unselectedTextColor = p.muted,
     )
     NavigationBar(containerColor = p.bg, windowInsets = WindowInsets(0, 0, 0, 0)) {
-        Tab.entries.filter { it !in hidden }.forEach { tab ->
+        tabs.forEach { tab ->
             NavigationBarItem(
                 selected = selected == tab.screen(),
                 onClick = { onSelect(tab.screen()) },

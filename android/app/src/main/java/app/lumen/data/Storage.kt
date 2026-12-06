@@ -18,6 +18,7 @@ private const val KEY_INCOME = "income"
 private const val KEY_CURRENCIES = "currencies" // the ticked currencies, ISO codes joined with commas
 private const val KEY_DASHBOARD = "dashboard"
 private const val KEY_HIDDEN_TABS = "hidden_tabs" // only the hidden ones, so a tab added later is shown
+private const val KEY_TAB_ORDER = "tab_order" // the movable tabs, in the order of the bar
 private const val KEY_RATES = "rates"
 
 /** Saved text that could not be read is copied under this prefix first, so the next save never destroys it. */
@@ -94,11 +95,25 @@ internal fun projectsFromJson(array: JSONArray, fallback: Currency): List<Projec
     )
 }.distinctBy { it.id }
 
+/**
+ * The saved list. Text that cannot be read is copied to `unreadable_<key>` first. When only some records are damaged the sound ones
+ * are kept (and saved back by the next change), so one bad record never makes the whole list disappear.
+ */
 private fun <T> readList(context: Context, key: String, parse: (JSONArray) -> List<T>): List<T> {
     val raw = prefs(context).getString(key, null) ?: return emptyList()
-    return runCatching { parse(JSONArray(raw)) }.getOrElse {
-        prefs(context).edit().putString(UNREADABLE + key, raw).apply()
-        emptyList()
+    fun keepCopy() = prefs(context).edit().putString(UNREADABLE + key, raw).apply()
+    val array = runCatching { JSONArray(raw) }.getOrElse {
+        keepCopy()
+        return emptyList()
+    }
+    return runCatching { parse(array) }.getOrElse {
+        keepCopy()
+        val sound = JSONArray()
+        for (i in 0 until array.length()) {
+            val record = array.opt(i)
+            if (runCatching { parse(JSONArray().put(record)) }.isSuccess) sound.put(record)
+        }
+        runCatching { parse(sound) }.getOrDefault(emptyList())
     }
 }
 
@@ -214,6 +229,19 @@ fun loadHiddenTabs(context: Context): Set<Tab> {
 
 fun saveHiddenTabs(context: Context, hidden: Set<Tab>) {
     prefs(context).edit().putString(KEY_HIDDEN_TABS, Tab.entries.filter { it in hidden && !it.locked }.joinToString(",") { it.name }).apply()
+}
+
+/** The movable tabs in the saved order. Unknown names are dropped and a tab missing from the list is added at the end, so a bad value heals itself. */
+fun loadTabOrder(context: Context): List<Tab> {
+    val saved = prefs(context).getString(KEY_TAB_ORDER, null)?.split(',').orEmpty()
+        .mapNotNull { name -> Tab.entries.firstOrNull { it.name == name } }
+        .filter { !it.locked }
+        .distinct()
+    return saved + Tab.entries.filter { !it.locked && it !in saved }
+}
+
+fun saveTabOrder(context: Context, order: List<Tab>) {
+    prefs(context).edit().putString(KEY_TAB_ORDER, order.filter { !it.locked }.joinToString(",") { it.name }).apply()
 }
 
 /** Rates can be fetched again, so unreadable text is simply dropped instead of kept like ledger data. */

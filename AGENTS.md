@@ -46,7 +46,7 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   `data/Rates.kt`): the Assets total and the Accounting dashboard. Settings holds the main currency: new expenses start in it, the budget is in
   it, and saved entries with no `currency` field (older versions) are read as being in it.
 - Android ticked currencies (Settings, `data/Storage.kt` key `currencies`): every currency menu and picker offers only these (Home menu, Assets,
-  the currency inside an amount field, the new-project chips). The main currency is always ticked. Until the person chooses, the main currency
+  the currency inside an amount field, the new-project drop-down). The main currency is always ticked. Until the person chooses, the main currency
   and every currency already in use are ticked (`seedCurrencies`). A currency unticked while on screen falls back to Total / the main currency.
   Settings picks them in one drop-down, Needed currencies (`MenuButton` in checklist mode): the full currency name (`Currency.nameRes()`,
   strings `cur_*`), the ISO code at the right, a check box; the menu stays open while ticking and the main currency is locked on.
@@ -78,10 +78,11 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
 - Themes: Dark and Light (Cloud Dancer `#F0EEE9`, never pure white), Auto follows the phone. Web: `data-theme` on `<html>`.
   Android: `Palette` in `ui/Theme.kt`.
 - Bottom bar: Home, Transactions, Accounts, Projects, Settings (web, `navbar.tsx`).
-  Android: Home, Projects, Assets, Settings, each switchable in Settings (key `hidden_tabs`; all shown by default; Settings is locked on). The bar
-  is on every screen, the editors included. Add is a round accent button (`AddButton`, `ui/NavBar.kt`) floating in the lower-right corner of the four
-  section screens, above the bar; the Add screen and the forms (Budget, Project editor, Asset editor) and the project screen do not show it. Section lists end
-  with `Dimens.fabClearance` so the button never covers the last row.
+  Android: Home first, Settings last (both always there, locked), and Projects and Assets between them: each can be switched off (key `hidden_tabs`)
+  and moved with the arrows in Settings (key `tab_order`, `loadTabOrder` repairs unknown or missing names). The bar is on every screen, the
+  editors included. Add is a round accent button (`AddButton`, `ui/NavBar.kt`) floating in the lower-right corner of the four section screens, above
+  the bar, whichever tabs are shown; it is not a tab and cannot be switched off. The Add screen, the forms (Budget, Project editor, Asset editor) and
+  the project screen do not show it. Section lists end with `Dimens.fabClearance` so the button never covers the last row.
 - Android Home is the dashboard for the chosen period and currency plus the History section for the same view, open by default.
   History lists those expenses newest first, one block per day (a date, then that day's rows, a hairline between days), and deletes in place.
 - Android assets (`data/Assets.kt`, `ui/AssetScreens.kt`): bank accounts typed in by hand (`Asset`: bank, amount, currency), shown on the
@@ -107,9 +108,16 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
 ## Storage (never lose data)
 - Web: Zustand `persist` to localStorage; after loading, the app asks the browser for persistent storage (`keepStorage`) so the
   data is not evicted under storage pressure.
-- Android: SharedPreferences `lumen` (keys `extra` = expenses, `projects`, `budget`, `currency`, `theme`, `categories`, `assets`, `income`, `currencies`, `dashboard`, `hidden_tabs`, `rates`). The platform writes
+- Android: SharedPreferences `lumen` (keys `extra` = expenses, `projects`, `budget`, `currency`, `theme`, `categories`, `assets`, `income`, `currencies`, `dashboard`, `hidden_tabs`, `tab_order`, `rates`). The platform writes
   atomically and flushes when the app stops. Text that fails to parse is copied to `unreadable_<key>` before anything is saved
-  over it. Never replace a loader with `getOrDefault(emptyList())`.
+  over it. Never replace a loader with `getOrDefault(emptyList())`. Loaders heal themselves: `readList` keeps the sound records when only some are
+  damaged, settings with an unknown value fall back to their default, `loadTabOrder` repairs the tab order.
+- Android hardening: HTTPS only (`usesCleartextTraffic=false`, `res/xml/network_security_config.xml`, system certificate authorities only); anything read
+  from outside is capped (`data/Limits.kt`: backup file 8 MB, web page 2 MB) and a restored file with a NaN or infinite number is refused
+  (`Ledger.isSound`). No exported component besides the launcher activity, no `FLAG_SECURE`, no logging of amounts. Keep it that way.
+- Android forms: every editor page is a `FormScreen` (`ui/Controls.kt`: Close, 28sp title, fields `Dimens.gap` apart); every dialog is `FormDialog`
+  (card-rounded, quiet Cancel, filled confirm, red when `destructive`). A value picked from a short list is a drop-down (`MenuButton`, with a small
+  `title` in forms); there are no chips for it. Sizes come from `Dimens`, not literals.
 - Android `allowBackup` stays false: no cloud copy of financial data. Moving to another phone = the backup file.
 - Android backup (Settings): one readable JSON file through the system file picker (`data/Backup.kt`), no permissions, no network.
   `{app: "lumen-backup", version: 4, exported, budget, expenses, projects, categories, assets, income}`. Restore replaces all of them after a

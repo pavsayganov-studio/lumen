@@ -33,6 +33,7 @@ import app.lumen.data.Ledger
 import app.lumen.data.Period
 import app.lumen.data.Project
 import app.lumen.data.ThemeMode
+import app.lumen.data.barOrder
 import app.lumen.data.deleted
 import app.lumen.data.detachFrom
 import app.lumen.data.loadAssets
@@ -46,6 +47,7 @@ import app.lumen.data.loadHiddenTabs
 import app.lumen.data.loadIncome
 import app.lumen.data.loadProjects
 import app.lumen.data.loadRates
+import app.lumen.data.loadTabOrder
 import app.lumen.data.loadTheme
 import app.lumen.data.paymentFor
 import app.lumen.data.refreshRates
@@ -61,6 +63,7 @@ import app.lumen.data.saveHiddenTabs
 import app.lumen.data.saveIncome
 import app.lumen.data.saveProjects
 import app.lumen.data.saveRates
+import app.lumen.data.saveTabOrder
 import app.lumen.data.saveTheme
 import app.lumen.data.seedCurrencies
 import java.time.LocalDate
@@ -99,6 +102,7 @@ fun LumenApp() {
     var themeMode by remember { mutableStateOf(loadTheme(context)) }
     var dashboard by remember { mutableStateOf(loadDashboard(context)) }
     var hiddenTabs by remember { mutableStateOf(loadHiddenTabs(context)) }
+    var tabOrder by remember { mutableStateOf(loadTabOrder(context)) }
     // The currencies ticked in Settings. Until the person chooses, the main currency and every one already in use.
     var enabled by remember {
         mutableStateOf(
@@ -211,12 +215,14 @@ fun LumenApp() {
                         enabled,
                         dashboard,
                         hiddenTabs,
+                        tabOrder,
                         rates,
                         onCurrency = { picked -> currency = picked; saveCurrency(context, picked); if (picked !in enabled) setEnabled(enabled + picked) },
                         onTheme = { themeMode = it; saveTheme(context, it) },
                         onEnabled = setEnabled,
                         onDashboard = { dashboard = it; saveDashboard(context, it) },
                         onHiddenTabs = { hiddenTabs = it; saveHiddenTabs(context, it) },
+                        onTabOrder = { tabOrder = it; saveTabOrder(context, it) },
                         onRestore = { restored ->
                             budget = restored.budget
                             saveBudget(context, restored.budget)
@@ -285,7 +291,7 @@ fun LumenApp() {
                 }
                 if (shown in ADD_SCREENS) AddButton({ screen = Screen.Add }, Modifier.align(Alignment.BottomEnd).padding(Dimens.screen))
             }
-            BottomBar(selectedTab, hiddenTabs, onSelect = { screen = it })
+            BottomBar(selectedTab, barOrder(tabOrder).filter { it !in hiddenTabs }, onSelect = { screen = it })
         }
     }
 }

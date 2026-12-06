@@ -77,7 +77,7 @@ internal fun fetchQuote(from: Currency, to: Currency): Double? = runCatching {
         connection.readTimeout = 15_000
         connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) Lumen")
         connection.setRequestProperty("Accept-Language", "en")
-        if (connection.responseCode == HttpURLConnection.HTTP_OK) parseQuote(connection.inputStream.bufferedReader().use { it.readText() }) else null
+        if (connection.responseCode == HttpURLConnection.HTTP_OK) connection.inputStream.use { readCapped(it, MAX_PAGE_BYTES) }?.decodeToString()?.let(::parseQuote) else null
     } finally {
         connection.disconnect()
     }

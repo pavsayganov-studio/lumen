@@ -202,7 +202,7 @@ internal fun ProjectScreen(
             },
             { dialog = null },
         )
-        Dialog.Delete -> FormDialog(stringResource(R.string.delete_project), stringResource(R.string.delete), { dialog = null; onDelete() }, { dialog = null }) {
+        Dialog.Delete -> FormDialog(stringResource(R.string.delete_project), stringResource(R.string.delete), { dialog = null; onDelete() }, { dialog = null }, destructive = true) {
             Text(stringResource(R.string.delete_project_ask), color = palette.muted)
         }
         null -> Unit
@@ -275,16 +275,18 @@ internal fun ProjectEditor(initial: Project?, startCurrency: Currency, currencie
     var deadline by rememberSaveable { mutableStateOf(initial?.deadline) }
     val value = parseAmount(price)
     val valid = value != null && value > 0 && name.isNotBlank()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CloseLink(onClose)
-        Heading(stringResource(if (initial == null) R.string.new_project else R.string.edit_project), 28.sp, Modifier.padding(vertical = 4.dp))
+    val kinds = ProjectKind.entries.associateWith { kindName(it) }
+    FormScreen(stringResource(if (initial == null) R.string.new_project else R.string.edit_project), onClose) {
         Field(name, stringResource(R.string.name), { name = it })
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProjectKind.entries.forEach { k -> Choice(kindName(k), k == kind, Modifier.weight(1f)) { kind = k } }
-        }
+        // The kind and the currency are drop-downs with a small title, like the date: one look for every choice.
+        val kindTitle = stringResource(R.string.project_kind)
+        MenuButton(kinds.getValue(kind), ProjectKind.entries, { kinds.getValue(it) }, { it == kind }, kindTitle, { kind = it }, wide = true, title = kindTitle)
         Field(price, stringResource(R.string.price), { price = it }, KeyboardType.Decimal)
         // The payments are made in this currency, so it is chosen once, when the project is created.
-        if (initial == null) CurrencyChoices(currency, currencies) { currency = it }
+        if (initial == null) {
+            val currencyTitle = stringResource(R.string.project_currency)
+            MenuButton(currencyLabel(currency), currencies, ::currencyLabel, { it == currency }, currencyTitle, { currency = it }, wide = true, title = currencyTitle)
+        }
         DateField(
             stringResource(R.string.target_date),
             deadline?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
@@ -299,7 +301,7 @@ internal fun ProjectEditor(initial: Project?, startCurrency: Currency, currencie
                 }
             },
             enabled = valid,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.save)) }
     }
 }

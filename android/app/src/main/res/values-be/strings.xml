@@ -125,7 +125,7 @@
     <string name="dashboard_budget">Бюджэт</string>
     <string name="dashboard_accounting">Улік</string>
     <string name="bottom_bar">Ніжняя панэль</string>
-    <string name="bottom_bar_help">Абярыце ўкладкі, якія паказваць. «Налады» застаюцца заўсёды.</string>
+    <string name="bottom_bar_help">«Галоўная» і «Налады» ёсць заўсёды. Адзначце ўкладкі, якія паказваць, і перастаўляйце іх стрэлкамі. Кнопка + застаецца заўсёды.</string>
     <string name="next_currency">Наступная валюта</string>
     <string name="cur_eur">Еўра</string>
     <string name="cur_usd">Долар ЗША</string>
@@ -137,4 +137,8 @@
     <string name="cur_amd">Армянскі драм</string>
     <string name="cur_kgs">Кыргызскі сом</string>
     <string name="cur_tjs">Таджыкскі самані</string>
+    <string name="move_up_named">Перамясціць «%1$s» вышэй</string>
+    <string name="move_down_named">Перамясціць «%1$s» ніжэй</string>
+    <string name="project_kind">Тып</string>
+    <string name="project_currency">Валюта</string>
 </resources>

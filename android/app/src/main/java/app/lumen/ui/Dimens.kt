@@ -10,6 +10,9 @@ internal object Dimens {
     val control = 16.dp
     val touch = 48.dp
 
+    /** The space between the fields of a form, and between a form's title and its first field. */
+    val gap = 12.dp
+
     /** The floating Add button. */
     val fab = 56.dp
 

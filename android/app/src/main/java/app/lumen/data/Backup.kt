@@ -44,13 +44,19 @@ fun decodeBackup(text: String, fallback: Currency): Ledger? = runCatching {
         categoriesFromJson(o.optJSONArray("categories") ?: JSONArray()),
         assetsFromJson(o.optJSONArray("assets") ?: JSONArray()),
         incomeFromJson(o.optJSONArray("income") ?: JSONArray(), fallback),
-    )
+    ).also { require(it.isSound()) }
 }.getOrNull()
+
+/** A file from outside is trusted only when every number in it is a real number (no NaN or infinity). */
+private fun Ledger.isSound(): Boolean =
+    budget.isFinite() && budget >= 0 &&
+        expenses.all { it.amount.isFinite() } && income.all { it.amount.isFinite() } && assets.all { it.amount.isFinite() } &&
+        projects.all { p -> p.price.isFinite() && p.plan.all { it.amount.isFinite() } }
 
 fun writeBackup(context: Context, uri: Uri, ledger: Ledger, today: LocalDate): Boolean = runCatching {
     context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(encodeBackup(ledger, today).toByteArray()) }
 }.isSuccess
 
 fun readBackup(context: Context, uri: Uri, fallback: Currency): Ledger? = runCatching {
-    context.contentResolver.openInputStream(uri)!!.use { decodeBackup(it.readBytes().decodeToString(), fallback) }
+    context.contentResolver.openInputStream(uri)!!.use { stream -> readCapped(stream, MAX_BACKUP_BYTES)?.let { decodeBackup(it.decodeToString(), fallback) } }
 }.getOrNull()

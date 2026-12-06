@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Android: the app icon is symmetric: even ring, equal gaps, the orange segment and the spark exactly centred. The Home ring has a track and fill of one width, starts at the top and is lit top to bottom. The web favicon matches.
+- Android: Settings, Bottom bar: Home first and Settings last stay; Projects and Assets can be switched off and moved up or down. The + button is always on the section screens.
+- Android: one look for forms and dialogs. Every editor page has the same frame and spacing; dialogs are rounded like cards with a filled Save (red for a deletion). New category shows its color and a length counter. A project's type and currency are drop-downs, like everywhere else.
+- Android: safer and self-healing. HTTPS only; a backup file or web page larger than 8 MB or 2 MB is refused; a restored file with an impossible number is refused; one damaged saved record no longer hides the rest of its list.
 - Android: Home shows the currency in the upper-right corner as its ISO code only (USD, EUR, ...), with no sign.
 - Android: Settings, Needed currencies: one drop-down with a check box and the full name of every currency (ISO code at the right). It stays open while you tick. It replaces the long list of check boxes.
 - Android: no background work. WorkManager is removed, so the app no longer carries its boot, wake-lock and network-state permissions; exchange rates refresh when the app is opened, at most once a day. The only permission left is INTERNET.

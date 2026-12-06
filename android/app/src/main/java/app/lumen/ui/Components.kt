@@ -96,7 +96,7 @@ internal fun Heading(text: String, size: TextUnit, modifier: Modifier = Modifier
 @Composable
 internal fun CloseLink(onClose: () -> Unit) {
     Box(
-        Modifier.heightIn(min = 48.dp).clickable(onClick = onClose),
+        Modifier.heightIn(min = Dimens.touch).clickable(onClick = onClose),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(stringResource(R.string.close), color = palette.accent)
@@ -145,7 +145,7 @@ internal fun PromptCard(title: String, hint: String, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(Dimens.card))
             .background(palette.ink.copy(alpha = 0.06f))
             .clickable(onClick = onClick)
             .padding(14.dp),
@@ -160,8 +160,8 @@ internal fun PromptCard(title: String, hint: String, onClick: () -> Unit) {
 internal fun Choice(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .heightIn(min = Dimens.touch)
+            .clip(RoundedCornerShape(Dimens.control))
             .background(if (selected) palette.accent else palette.ink.copy(alpha = 0.06f))
             .clickable(onClick = onClick)
             .padding(horizontal = 4.dp),
@@ -186,11 +186,11 @@ internal fun BudgetRing(fraction: Double, amount: String, label: String = string
             val stroke = 22.dp.toPx()
             val arc = Size(size.width - stroke * 2, size.height - stroke * 2)
             val topLeft = Offset(stroke, stroke)
-            drawArc(p.accent.copy(alpha = 0.2f), 0f, 360f, false, topLeft, arc, style = Stroke(16.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(p.accent.copy(alpha = 0.2f), 0f, 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
             if (fraction > 0) {
                 drawArc(
-                    brush = Brush.linearGradient(listOf(p.accentFrom, p.accentTo)),
-                    startAngle = 140f,
+                    brush = Brush.verticalGradient(listOf(p.accentFrom, p.accentTo)),
+                    startAngle = -90f,
                     sweepAngle = 360f * fraction.coerceIn(0.0, 1.0).toFloat(),
                     useCenter = false,
                     topLeft = topLeft,
@@ -219,7 +219,7 @@ internal fun BudgetRing(fraction: Double, amount: String, label: String = string
 /** Scrollable page with a title. Section screens pass no close action; the bottom bar leaves them. */
 @Composable
 internal fun Detail(title: String, subtitle: String? = null, onClose: (() -> Unit)? = null, body: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (onClose != null) {
                 CloseLink(onClose)

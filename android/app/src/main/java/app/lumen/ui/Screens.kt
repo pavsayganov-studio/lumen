@@ -3,8 +3,10 @@ package app.lumen.ui
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,10 +15,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -29,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -50,12 +56,14 @@ import app.lumen.data.Rates
 import app.lumen.data.Tab
 import app.lumen.data.ThemeMode
 import app.lumen.data.Period
+import app.lumen.data.barOrder
 import app.lumen.data.byCurrency
 import app.lumen.data.convertedTo
 import app.lumen.data.create
 import app.lumen.data.isFreeName
 import app.lumen.data.inCurrency
 import app.lumen.data.inPeriod
+import app.lumen.data.moved
 import app.lumen.data.newestFirst
 import app.lumen.data.parseAmount
 import app.lumen.data.plainAmount
@@ -259,12 +267,14 @@ internal fun SettingsScreen(
     enabled: Set<Currency>,
     dashboard: DashboardMode,
     hiddenTabs: Set<Tab>,
+    tabOrder: List<Tab>,
     rates: Rates,
     onCurrency: (Currency) -> Unit,
     onTheme: (ThemeMode) -> Unit,
     onEnabled: (Set<Currency>) -> Unit,
     onDashboard: (DashboardMode) -> Unit,
     onHiddenTabs: (Set<Tab>) -> Unit,
+    onTabOrder: (List<Tab>) -> Unit,
     onRestore: (Ledger) -> Unit,
 ) {
     val context = LocalContext.current
@@ -322,9 +332,20 @@ internal fun SettingsScreen(
         )
         Heading(stringResource(R.string.bottom_bar), 18.sp, Modifier.padding(top = 20.dp))
         Text(stringResource(R.string.bottom_bar_help), color = palette.muted, fontSize = 13.sp)
-        Tab.entries.forEach { tab ->
-            CheckRow(stringResource(tab.label()), tab !in hiddenTabs, enabled = !tab.locked) { on ->
-                onHiddenTabs(if (on) hiddenTabs - tab else hiddenTabs + tab)
+        barOrder(tabOrder).forEach { tab ->
+            val name = stringResource(tab.label())
+            val place = tabOrder.indexOf(tab)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CheckRow(name, tab !in hiddenTabs, enabled = !tab.locked, modifier = Modifier.weight(1f)) { on ->
+                    onHiddenTabs(if (on) hiddenTabs - tab else hiddenTabs + tab)
+                }
+                if (tab.locked) {
+                    // Home and Settings stay put; the space keeps every check box in one column.
+                    Spacer(Modifier.width(Dimens.touch * 2))
+                } else {
+                    IconAction(R.drawable.ic_arrow_up, stringResource(R.string.move_up_named, name), enabled = place > 0) { onTabOrder(tabOrder.moved(tab, -1)) }
+                    IconAction(R.drawable.ic_arrow_down, stringResource(R.string.move_down_named, name), enabled = place < tabOrder.lastIndex) { onTabOrder(tabOrder.moved(tab, 1)) }
+                }
             }
         }
         Heading(stringResource(R.string.theme), 18.sp, Modifier.padding(top = 20.dp))
@@ -353,6 +374,7 @@ internal fun SettingsScreen(
             stringResource(R.string.restore),
             { onRestore(incoming); status = R.string.restore_done; pending = null },
             { pending = null },
+            destructive = true,
         ) { Text(stringResource(R.string.restore_ask), color = palette.muted) }
     }
 }
@@ -454,6 +476,7 @@ internal fun AddScreen(
             stringResource(R.string.delete),
             { if (category == id) category = null; onDeleteCategory(id); deleting = null },
             { deleting = null },
+            destructive = true,
         ) { Text(stringResource(R.string.delete_category_ask), color = palette.muted) }
     }
 }
@@ -463,12 +486,9 @@ internal fun AddScreen(
 private fun CategoryEditor(initial: String, taken: List<String>, onSave: (String) -> Unit, onClose: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(initial) }
     val free = isFreeName(name, taken)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen)) {
-        CloseLink(onClose)
-        Heading(stringResource(R.string.edit_category), 28.sp, Modifier.padding(vertical = 12.dp))
+    FormScreen(stringResource(R.string.edit_category), onClose) {
         Field(name, stringResource(R.string.category_name), { name = it.take(30) })
         if (name.isNotBlank() && !free) Text(stringResource(R.string.category_exists), color = palette.danger, fontSize = 13.sp)
-        Spacer(Modifier.height(12.dp))
         Button(onClick = { if (free) onSave(name.trim()) }, enabled = free, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save)) }
     }
 }
@@ -476,25 +496,34 @@ private fun CategoryEditor(initial: String, taken: List<String>, onSave: (String
 @Composable
 private fun NewCategoryDialog(categories: List<Category>, taken: List<String>, onCreate: (Category) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
+    val free = isFreeName(name, taken)
+    val clash = name.isNotBlank() && !free
+    // The dot is the color the new category will get.
+    val color = Color(categories.create("", name).color)
     FormDialog(
         stringResource(R.string.new_category),
         stringResource(R.string.save),
-        { if (isFreeName(name, taken)) onCreate(categories.create("c${System.currentTimeMillis()}", name)) },
+        { if (free) onCreate(categories.create("c${System.currentTimeMillis()}", name)) },
         onDismiss,
+        confirmEnabled = free,
     ) {
-        Field(name, stringResource(R.string.category_name), { name = it.take(30) })
-        if (name.isNotBlank() && !isFreeName(name, taken)) Text(stringResource(R.string.category_exists), color = palette.danger, fontSize = 13.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.gap)) {
+            Box(Modifier.size(20.dp).clip(CircleShape).background(color))
+            Field(name, stringResource(R.string.category_name), { name = it.take(30) }, modifier = Modifier.weight(1f))
+        }
+        Text(
+            if (clash) stringResource(R.string.category_exists) else "${name.length}/30",
+            color = if (clash) palette.danger else palette.muted,
+            fontSize = 13.sp,
+        )
     }
 }
 
 @Composable
 internal fun BudgetScreen(current: Double, onClose: () -> Unit, onSave: (Double) -> Unit) {
     var text by rememberSaveable { mutableStateOf(if (current > 0) plainAmount(current) else "") }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen)) {
-        CloseLink(onClose)
-        Heading(stringResource(R.string.monthly_budget), 28.sp, Modifier.padding(vertical = 12.dp))
+    FormScreen(stringResource(R.string.monthly_budget), onClose) {
         Field(text, stringResource(R.string.budget), { text = it }, KeyboardType.Decimal)
-        Spacer(Modifier.height(12.dp))
         Button(
             onClick = {
                 val value = parseAmount(text)

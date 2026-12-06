@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DatePicker
@@ -82,7 +85,7 @@ internal fun monthTitle(month: YearMonth): String {
 
 /** A single-line text field in the app's colors. */
 @Composable
-internal fun Field(value: String, label: String, onChange: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text) {
+internal fun Field(value: String, label: String, onChange: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text, modifier: Modifier = Modifier) {
     OutlinedTextField(
         value,
         onChange,
@@ -90,8 +93,21 @@ internal fun Field(value: String, label: String, onChange: (String) -> Unit, key
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         colors = fieldColors(),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     )
+}
+
+/** The frame of every editor page: Close, the 28sp title and the fields, one [Dimens.gap] apart. */
+@Composable
+internal fun FormScreen(title: String, onClose: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen),
+        verticalArrangement = Arrangement.spacedBy(Dimens.gap),
+    ) {
+        CloseLink(onClose)
+        Heading(title, 28.sp)
+        body()
+    }
 }
 
 /** Progress toward a price. */
@@ -122,20 +138,48 @@ internal fun DeleteLink(onClick: () -> Unit) {
     )
 }
 
-/** A dialog with a title, a form and Save / Cancel. */
+/**
+ * A dialog with a title, a form and two actions: a quiet Cancel and a filled confirm button (red when [destructive]).
+ * Rounded like a card, fields one [Dimens.gap] apart. The one dialog of the app.
+ */
 @Composable
-internal fun FormDialog(title: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+internal fun FormDialog(
+    title: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    destructive: Boolean = false,
+    confirmEnabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val p = palette
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(Dimens.card),
         title = { Heading(title, 20.sp) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.gap)) { content() }
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = palette.accent, fontWeight = FontWeight.SemiBold) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = palette.muted) } },
-        containerColor = palette.bg,
-        titleContentColor = palette.ink,
-        textContentColor = palette.ink,
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = confirmEnabled,
+                shape = RoundedCornerShape(Dimens.control),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (destructive) p.danger else p.accent,
+                    contentColor = p.onAccent,
+                    disabledContainerColor = p.ink.copy(alpha = 0.12f),
+                    disabledContentColor = p.muted,
+                ),
+                modifier = Modifier.heightIn(min = Dimens.touch),
+            ) { Text(confirm, fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.touch)) { Text(stringResource(R.string.cancel), color = p.muted) }
+        },
+        containerColor = p.bg,
+        titleContentColor = p.ink,
+        textContentColor = p.ink,
     )
 }
 
@@ -230,7 +274,7 @@ internal fun ViewBar(
  * A field-style button that opens a menu: the one look for a value picked from a short list. [current] is what the button shows and
  * [label] the text of each item. [wide] stretches it over the row; [compact] is the narrow form that sits inside a text field.
  * [checklist] makes the menu a list of check boxes: a tap toggles the item and the menu stays open. A [locked] item cannot be changed.
- * [note] is a muted text at the right edge of an item.
+ * [note] is a muted text at the right edge of an item. [title] is a small muted label above the value, the look of a date field.
  */
 @Composable
 internal fun <T> MenuButton(
@@ -246,6 +290,7 @@ internal fun <T> MenuButton(
     checklist: Boolean = false,
     locked: (T) -> Boolean = { false },
     note: (T) -> String? = { null },
+    title: String? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(if (wide) modifier.fillMaxWidth() else modifier) {
@@ -257,17 +302,13 @@ internal fun <T> MenuButton(
                 .background(palette.ink.copy(alpha = 0.06f))
                 .semantics { contentDescription = "$hint: $current" }
                 .clickable(role = Role.DropdownList) { open = true }
-                .padding(horizontal = if (compact) 10.dp else 14.dp),
+                .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (title != null) 6.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                current,
-                color = palette.ink,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = if (wide) Modifier.weight(1f) else Modifier,
-            )
+            Column(if (wide) Modifier.weight(1f) else Modifier) {
+                if (title != null) Text(title, color = palette.muted, fontSize = 12.sp, maxLines = 1)
+                Text(current, color = palette.ink, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             Text(" \u25BE", color = palette.muted)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = palette.raised) {
@@ -366,9 +407,9 @@ internal fun AmountField(amount: String, onAmount: (String) -> Unit, currency: C
 
 /** A labeled checkbox; the whole row is the 48dp touch target. A row that is not [enabled] keeps its state and cannot be changed. */
 @Composable
-internal fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = Dimens.touch).toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange),
+        modifier.fillMaxWidth().heightIn(min = Dimens.touch).toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked, null, enabled = enabled, colors = checkColors())
@@ -386,26 +427,13 @@ private fun checkColors() = CheckboxDefaults.colors(
     disabledCheckedColor = palette.accent.copy(alpha = 0.4f),
 )
 
-/** An icon-only button with a 48dp touch target. [label] is what a screen reader says. */
+/** An icon-only button with a 48dp touch target. [label] is what a screen reader says. A button that is not [enabled] is dimmed and does nothing. */
 @Composable
-internal fun IconAction(icon: Int, label: String, onClick: () -> Unit) {
+internal fun IconAction(icon: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        Modifier.size(Dimens.touch).semantics { contentDescription = label }.clickable(role = Role.Button, onClick = onClick),
+        Modifier.size(Dimens.touch).semantics { contentDescription = label }.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(painterResource(icon), null, tint = palette.muted, modifier = Modifier.size(22.dp)) }
-}
-
-/** The currencies in [options] as exclusive chips, four to a row, by ISO code. */
-@Composable
-internal fun CurrencyChoices(selected: Currency, options: List<Currency>, onSelect: (Currency) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.chunked(4).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { c -> Choice(c.name, c == selected, Modifier.weight(1f)) { onSelect(c) } }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
+    ) { Icon(painterResource(icon), null, tint = palette.muted.copy(alpha = if (enabled) 1f else 0.3f), modifier = Modifier.size(22.dp)) }
 }
 
 /** A month from the year stepper and grid, or "Date range" for the calendar. */

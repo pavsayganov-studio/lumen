@@ -131,6 +131,17 @@ Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only; the web client is u
 - Not built here: Android compiles only in CI. Run **Build Debug** by hand on main. Check on a phone: the menu with ten rows on a small screen, the button with all ten ticked
   (the list is cut with an ellipsis, the arrow stays), TalkBack announcing ticked rows, and the Settings "Rates updated" date after opening the app online.
 
+## Android: forms, bottom bar order, hardening (after 0.2.0, not released)
+
+Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only, plus the web favicon.
+
+- Icon (`ic_launcher_*`, `public/favicon.svg`): the old arcs ended at 140 and 30 degrees with the orange segment at 45 to 85, so the ring was lopsided and the gaps unequal. Now the cyan arc is 141 to 39 degrees, the orange one 65 to 115, gaps equal, symmetric about the vertical axis. `BudgetRing` had a 16dp track under a 22dp fill and started at 140 degrees; now one width, start at the top.
+- Bottom bar: `Tab` (`Home(true)`, `Settings(true)`), `barOrder`, `moved` in `data/Model.kt`, `loadTabOrder`/`saveTabOrder` (key `tab_order`) in `Storage.kt`, rows with arrows in Settings. `BottomBar(selected, tabs, onSelect)` now takes the final list.
+- Forms: `FormScreen`, `FormDialog(destructive, confirmEnabled)`, `MenuButton(title)`, `IconAction(enabled)`, `Dimens.gap`. `CurrencyChoices` is gone; the project editor uses drop-downs.
+- Hardening: `data/Limits.kt`, `Ledger.isSound`, `network_security_config.xml`, `readList` salvage.
+- Not done: web security headers and a CSP (they need a nonce setup in the server renderer and a hosting decision), `FLAG_SECURE` (it would block your own screenshots), minification (a renamed APK reads worse to scanners).
+- Not built here: Android compiles only in CI. Run **Build Debug** on main. Check on a phone: the icon on the launcher, the Home ring at 0%, 50% and 100%, the arrows in Settings, the project editor, the new-category dialog in light and dark, TalkBack on the arrows.
+
 ## Spec 0.3.0 (docs only, nothing built)
 
 `docs/ai/` holds the 0.3.0 spec, strings and phase plan; the owner's decisions are in `docs/ai/DECISIONS.md`. Next: phase P1 (Pages build, PWA essentials).
