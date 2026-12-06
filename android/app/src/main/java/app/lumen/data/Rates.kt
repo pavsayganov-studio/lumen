@@ -7,6 +7,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+private const val DAY_MS = 24L * 60 * 60 * 1000
+
 /**
  * Exchange rates: how many units of each currency make 1 USD (USD itself is 1). [updated] is when they were fetched, in epoch
  * milliseconds; 0 when never. Rates only turn display totals into one currency. Saved amounts are never converted.
@@ -22,6 +24,9 @@ class Rates(val perUsd: Map<Currency, Double>, val updated: Long) {
 
     /** True when every one of [currencies] can be converted. */
     fun covers(currencies: Collection<Currency>): Boolean = currencies.all { it == Currency.USD || it in perUsd }
+
+    /** True when the rates are a day old or more, or [currencies] are not all covered. */
+    fun needsUpdate(currencies: Collection<Currency>, now: Long): Boolean = !covers(currencies) || now - updated >= DAY_MS
 
     /** The day the rates were fetched, in the phone's time zone. */
     val updatedOn: LocalDate get() = Instant.ofEpochMilli(updated).atZone(ZoneId.systemDefault()).toLocalDate()

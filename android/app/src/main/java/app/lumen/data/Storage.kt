@@ -225,12 +225,3 @@ fun loadRates(context: Context): Rates {
 fun saveRates(context: Context, rates: Rates) {
     prefs(context).edit().putString(KEY_RATES, ratesToJson(rates).toString()).apply()
 }
-
-/** Calls [onChange] on the main thread whenever the background update saves new rates. Returns the call that stops listening. */
-fun observeRates(context: Context, onChange: (Rates) -> Unit): () -> Unit {
-    val preferences = prefs(context)
-    // SharedPreferences keeps its listeners weakly: the returned function holds this one, so it lives as long as the caller does.
-    val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == KEY_RATES) onChange(loadRates(context)) }
-    preferences.registerOnSharedPreferenceChangeListener(listener)
-    return { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
-}

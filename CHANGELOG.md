@@ -2,12 +2,16 @@
 
 ## Unreleased
 
+- Android: Home shows the currency in the upper-right corner as its ISO code only (USD, EUR, ...), with no sign.
+- Android: Settings, Needed currencies: one drop-down with a check box and the full name of every currency (ISO code at the right). It stays open while you tick. It replaces the long list of check boxes.
+- Android: no background work. WorkManager is removed, so the app no longer carries its boot, wake-lock and network-state permissions; exchange rates refresh when the app is opened, at most once a day. The only permission left is INTERNET.
+- CI: GitHub Actions are pinned to commit SHAs. Release notes list the signing certificate's SHA-256 next to the APK's.
 - CI: Build Release can prove ownership of the signing key for Android developer verification. Save the Console's snippet as the repository variable `ADI_REGISTRATION_SNIPPET`; the APK then carries `assets/adi-registration.properties`. The run summary shows the signing certificate's SHA-256, and the APK signature is verified with apksigner.
 - Docs: how Play Protect really behaves, the registration steps, and limited distribution is up to 50 devices (was 20).
 - Android: Home keeps the ring for every currency picked in the upper-right menu. The main currency shows Budget, Spent and Available as before; another currency shows the same ring, empty, with what was spent, because the budget is in the main currency only. A date range or Total still lists what was spent.
 - Repo: removed the unused `currentMonthKey` (web) and the unreferenced screenshots in `attachments/`.
 - Android: Settings lists the currencies; tick the ones you use. Every currency menu and picker (Home, Assets, the amount field, new project) offers only those.
-- Android: exchange rates from Google Finance for the ticked currencies, refreshed in the background every 24 hours while online (WorkManager 2.12.0). Only currency codes are sent. The Assets total now converts every account; amounts without a rate are listed beside it.
+- Android: exchange rates from Google Finance for the ticked currencies, refreshed while the app is open, at most once a day. Only currency codes are sent. The Assets total now converts every account; amounts without a rate are listed beside it.
 - Android: Home dashboard mode in Settings. **Budget** is the same as before. **Accounting** shows income in green on the left, expenses in red on the right and the balance below; Total converts to the main currency. Income is entered on the Add screen in this mode. Backup is version 4 (income); older backups still restore.
 - Android: tap the Assets total to move to the next ticked currency.
 - Android: choose which tabs the bottom bar shows (all on by default; Settings always stays).

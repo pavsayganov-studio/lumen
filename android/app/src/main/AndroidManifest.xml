@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Only the daily exchange-rate update uses the network, and it sends currency codes, never amounts. -->
+    <!-- The only permission: the exchange-rate lookup, at most once a day and only while the app is open. It sends currency codes, never amounts. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Budget data lives in app preferences; keep it out of cloud and adb backups. -->
     <application

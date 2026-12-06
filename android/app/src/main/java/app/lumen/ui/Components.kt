@@ -48,6 +48,20 @@ private val glyphCheck = Paint()
 /** The official sign, or the ISO code on a phone whose font lacks the glyph (the Kyrgyz som sign is new). */
 internal fun Currency.sign(): String = if (glyphCheck.hasGlyph(symbol)) symbol else name
 
+/** The string with the currency's full name, in the phone's language. */
+internal fun Currency.nameRes(): Int = when (this) {
+    Currency.EUR -> R.string.cur_eur
+    Currency.USD -> R.string.cur_usd
+    Currency.RUB -> R.string.cur_rub
+    Currency.BYN -> R.string.cur_byn
+    Currency.KZT -> R.string.cur_kzt
+    Currency.UZS -> R.string.cur_uzs
+    Currency.AZN -> R.string.cur_azn
+    Currency.AMD -> R.string.cur_amd
+    Currency.KGS -> R.string.cur_kgs
+    Currency.TJS -> R.string.cur_tjs
+}
+
 /** Amount in the currency of the surrounding screen (see [WithCurrency]). */
 @Composable
 internal fun money(value: Double, digits: Int? = null): String = money(value, LocalCurrency.current, digits)

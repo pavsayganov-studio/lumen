@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
@@ -73,6 +73,7 @@ jobs:
           VERSION_CODE: ${{ steps.build.outputs.version_code }}
           PRERELEASE: ${{ steps.build.outputs.prerelease }}
           SHA256: ${{ steps.build.outputs.sha256 }}
+          CERT_SHA256: ${{ steps.build.outputs.cert_sha256 }}
           NOTES: ${{ inputs.notes }}
         run: |
           tag="v$VERSION_NAME"
@@ -94,6 +95,7 @@ jobs:
             echo "| Version | \`$VERSION_NAME\` (code \`$VERSION_CODE\`) |"
             echo "| SHA-256 | \`$SHA256\` |"
             echo "| Signed with | release key |"
+            echo "| Signing certificate SHA-256 | \`$CERT_SHA256\` |"
           } > "$RUNNER_TEMP/notes.md"
 
           gh release create "$tag" "$APK" "$APK.sha256" \

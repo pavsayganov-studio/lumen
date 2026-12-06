@@ -59,19 +59,22 @@ outputs:
   sha256:
     description: SHA-256 of the APK.
     value: ${{ steps.build.outputs.sha256 }}
+  cert_sha256:
+    description: SHA-256 of the signing certificate (release builds; n/a when it could not be read).
+    value: ${{ steps.build.outputs.cert_sha256 }}
 
 runs:
   using: composite
   steps:
-    - uses: actions/setup-java@v6
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
       with:
         distribution: temurin
         java-version: "21"
 
     # Accepts SDK licenses so Gradle can fetch the platform it needs.
-    - uses: android-actions/setup-android@v4
+    - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
 
-    - uses: gradle/actions/setup-gradle@v6
+    - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       with:
         build-root-directory: android
 
@@ -149,6 +152,7 @@ runs:
           echo "version_code=$code"
           echo "prerelease=$prerelease"
           echo "sha256=$sha"
+          echo "cert_sha256=$cert"
         } >> "$GITHUB_OUTPUT"
 
         if [ "$BUILD_TYPE" = release ]; then signing="release key (GitHub Secrets)"; else signing="debug key"; fi
@@ -169,7 +173,7 @@ runs:
           echo "| SHA-256 | \`$sha\` |"
         } >> "$GITHUB_STEP_SUMMARY"
 
-    - uses: actions/upload-artifact@v7
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: lumen-${{ steps.build.outputs.version_name }}-${{ steps.build.outputs.version_code }}-${{ inputs.build_type }}
         path: |

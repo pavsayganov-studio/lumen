@@ -48,17 +48,21 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
 - Android ticked currencies (Settings, `data/Storage.kt` key `currencies`): every currency menu and picker offers only these (Home menu, Assets,
   the currency inside an amount field, the new-project chips). The main currency is always ticked. Until the person chooses, the main currency
   and every currency already in use are ticked (`seedCurrencies`). A currency unticked while on screen falls back to Total / the main currency.
-- Android exchange rates: `Rates` = units per 1 USD, saved under key `rates` (not in the backup). `RatesWorker` (`data/RateUpdates.kt`, WorkManager)
-  runs every 24 hours while online and reads `https://www.google.com/finance/quote/USD-XXX` for each ticked currency (the `data-last-price`
-  attribute; Google Finance has no public API, so this can break). Only currency codes are sent. A rate that fails keeps its old value. The app
-  also asks for one update when a ticked currency has no rate (`Rates.covers`). An amount without a rate is never guessed: it is listed
-  beside the total (Assets) or counted in a note (Accounting). Needs `INTERNET` and `ACCESS_NETWORK_STATE`.
+  Settings picks them in one drop-down, Needed currencies (`MenuButton` in checklist mode): the full currency name (`Currency.nameRes()`,
+  strings `cur_*`), the ISO code at the right, a check box; the menu stays open while ticking and the main currency is locked on.
+- Android exchange rates: `Rates` = units per 1 USD, saved under key `rates` (not in the backup). Fetched only while the app is open
+  (`LaunchedEffect` in `LumenApp`): when the saved rates are a day old or more, or a ticked currency has none (`Rates.needsUpdate`). Each
+  ticked currency reads `https://www.google.com/finance/quote/USD-XXX` (the `data-last-price` attribute; Google Finance has no public API,
+  so this can break). Only currency codes are sent. A rate that fails keeps its old value and is tried again the next time the app opens.
+  There is no background work: no WorkManager, no boot receiver, no wake lock. An amount without a rate is never guessed: it is listed
+  beside the total (Assets) or counted in a note (Accounting). The app itself asks for `INTERNET` only.
 - Android Home dashboard mode (Settings, key `dashboard`): **Budget** (the ring, Budget / Spent / Available) or **Accounting**: income in green on the
   left, expenses in red on the right, the balance below (`AccountingSummary`, `Screens.kt`). One currency shows its own entries; Total converts to
   the main currency at the saved rates. Income (`Income`, key `income`, backup version 4) is entered on the Add screen in Accounting mode only
   (Expense / Income switch) and shows in History with a green plus. The ring and Budget figures stay Budget-mode only.
 - Android Home shows one period and one currency (`ViewBar`, `Controls.kt`). Period: the current calendar month by default, or a
-  date range from the calendar (`Period`). Currency: Total or any currency in use. Neither is saved.
+  date range from the calendar (`Period`). Currency: Total or any currency in use; its button shows the ISO code only, never a sign.
+  Neither is saved.
   History lists only what is in view. A whole month in one currency shows the ring: in the main currency with Budget, Spent and
   Available, in any other currency empty with what was spent (the budget is in the main currency only). A date range or Total shows
   Spent only.
@@ -87,6 +91,7 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   key `assets` and in the backup.
 - Android drop-downs (`MenuButton`, `Controls.kt`): the one control for a value picked from a short list. Used for the Home currency menu,
   the Assets currency, the main currency, the dashboard mode and the theme in Settings, and the currency inside an amount field (`AmountField`).
+  With `checklist = true` it is a multi-select (check boxes, stays open, locked rows): Settings uses it for the needed currencies.
 - Projects: `scheduleRows` (web) and `Project.rows` (Android) are the single list of planned payments. A row is paid only by a
   recorded transaction with the same `planRef` (web also `paidBefore` for old installments). Never assume payment by date;
   unpaid rows stay Due. Balance due = price − recorded payments.
@@ -123,6 +128,11 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   Indonesia, Singapore and Thailand, and worldwide from 2027. A free limited distribution account (no ID, up to 50 authorized devices)
   covers personal builds: Android Developer Console, register package `app.lumen` with the release signing key.
   Check https://developer.android.com/developer-verification before relying on dates.
+- Keep the APK small and readable: the app asks for `INTERNET` only (the rate lookup); WorkManager and its boot receiver, `WAKE_LOCK` and job
+  services are gone. No analytics, ads, account or third-party SDK; dependencies are AndroidX and Kotlin. The release is not minified, so the code
+  reads as in the repository. A change that adds a permission, a receiver, a service or a dependency needs a reason in `CHANGELOG.md`.
+- GitHub Actions are pinned to commit SHAs (the tag stays in a trailing comment) and Dependabot moves them. Release notes carry the APK's
+  SHA-256 and the signing certificate's SHA-256, so a download can be checked with `apksigner verify --print-certs`.
 - Build Release reads the repository variable `ADI_REGISTRATION_SNIPPET` (the Console's ownership snippet, not a secret) into
   `assets/adi-registration.properties`, verifies the signature with apksigner and shows the certificate SHA-256 in the run summary.
   The generated file is git-ignored. Never commit a keystore.

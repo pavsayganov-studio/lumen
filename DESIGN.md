@@ -38,14 +38,16 @@ Shopping `#8B7CFF`, Entertainment `#F6C445`, Health `#34D399`.
   (`accentFrom → accentTo`), `onAccent` plus icon, accent glow. Lists end with `Dimens.fabClearance` so it never covers the last row. Hidden on the
   Add screen and the forms, where Save sits.
 - **Check row** (`CheckRow`): checkbox and label, the whole 48dp row toggles; accent when checked. A locked row is checked and dimmed. Used for the
-  currencies and the bottom-bar tabs in Settings.
+  bottom-bar tabs in Settings.
 - **Accounting summary**: two columns, income (label muted 13sp, amount 22sp semibold in `good`) on the left and expenses (same, in `danger`) on the
   right; below them the muted "Balance" and the 40sp balance, with a muted note when some amounts had no rate.
 - **Period title**: month and year with a ▾, or a date range (one step smaller). Tap opens a year stepper and a 3×4 month grid; "Date range" opens the calendar (tap the first day, then the last). Used on Home.
 - **Drop-down** (`MenuButton`): the one look for a value picked from a short list: a field-style button (48dp, control radius, ink 6%) with a ▾.
   The menu is a raised surface; the current item is in accent. Used for the currency menu in the upper-right corner of Home (Total first, then
-  each currency in use), the currency of the Assets total, and the main currency and the theme in Settings (full width). Inside an amount
-  field it is the narrow form: the currency sign only, at the right edge.
+  each currency in use, by ISO code only, no sign), the currency of the Assets total, and the main currency and the theme in Settings (full
+  width). Inside an amount field it is the narrow form: the currency sign only, at the right edge.
+  Checklist form (`checklist = true`): every row has a check box (accent when ticked, dimmed when locked), the full name and a muted ISO code
+  at the right; the menu stays open while ticking. Used for Needed currencies in Settings (full width; the button lists the ticked codes).
 - **Currency chips**: every currency by ISO code, four to a row, as Choice chips. Used in the new-project form.
 - **Category list** (Add): all categories as colored text rows, none selected when the screen opens. Each row ends in a pencil (opens the
   category editor in place of the form) and a trash (asks first): 22dp muted icons in 48dp targets. "+ New category" in accent below the rows.

@@ -55,7 +55,7 @@ Version 0.2.0 (rules in `AGENTS.md`, look in `DESIGN.md`):
 
 ## Play Protect
 
-Play Protect scans apps installed outside Google Play. It knows an APK by its hash, so every new release is unseen and it asks "Send app for security check" or "App scan recommended"; Google says appeals do not remove that prompt, and Scan app clears only that build. Code cannot switch it off. What the repo does: one package (`app.lumen`), one release key, release APKs only, only `INTERNET` and `ACCESS_NETWORK_STATE` declared, `targetSdk` inside the supported window (the "built for an older Android" warning starts more than two API levels behind).
+Play Protect scans apps installed outside Google Play. It knows an APK by its hash, so every new release is unseen and it asks "Send app for security check" or "App scan recommended"; Google says appeals do not remove that prompt, and Scan app clears only that build. Code cannot switch it off. What the repo does: one package (`app.lumen`), one release key, release APKs only, only `INTERNET` declared (WorkManager, with its boot receiver and `WAKE_LOCK`, was removed), `targetSdk` inside the supported window (the "built for an older Android" warning starts more than two API levels behind).
 
 What removes the prompt is being known to Google: Android developer verification (required on certified devices from September 2026 in Brazil, Indonesia, Singapore and Thailand, worldwide from 2027) or Google Play. A free limited distribution account in the Android Developer Console needs no government ID (a Google Account with 2-step verification and a payments profile) and allows up to 50 authorized devices. Registration:
 1. Console, Package names, Register package name `app.lumen`; enter the release certificate's SHA-256 (Build Release run summary, "Signing certificate SHA-256").
@@ -109,12 +109,27 @@ Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only; the web client is u
 Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only; the web client is unchanged.
 
 - Settings: **Currencies** (checkboxes, main currency locked on), **Home dashboard** (Budget or Accounting), **Bottom bar** (tabs, Settings locked on). Saved as phone settings under keys `currencies`, `dashboard`, `hidden_tabs`; not in the backup. First load of this version ticks the main currency and every currency already in use.
-- Rates: `data/Rates.kt` (`Rates` per 1 USD, `convertedTo`, `parseQuote`, `refreshRates`), `data/RateUpdates.kt` (`RatesWorker`, `scheduleDailyRates` from `MainActivity`, `updateRatesNow` from `LumenApp` when a ticked currency has no rate). Source: the `data-last-price` attribute of `google.com/finance/quote/USD-XXX`. **Unofficial and not tested against the live site from here**; if Google changes the page or shows a consent page (EU) the rates stay empty, Settings says "Rates are not loaded yet" and totals list unconverted currencies. A replacement source only needs `fetchQuote`.
+- Rates: `data/Rates.kt` (`Rates` per 1 USD, `convertedTo`, `parseQuote`, `refreshRates`), `Rates.needsUpdate`, fetched from a `LaunchedEffect` in `LumenApp` while the app is open (rates a day old, or a ticked currency has none; no background work). Source: the `data-last-price` attribute of `google.com/finance/quote/USD-XXX`. **Unofficial and not tested against the live site from here**; if Google changes the page or shows a consent page (EU) the rates stay empty, Settings says "Rates are not loaded yet" and totals list unconverted currencies. A replacement source only needs `fetchQuote`.
 - Accounting: `Income` (`data/Model.kt`; `Posting` is the sealed supertype of `Expense` and `Income`, `Priced` also covers `Asset`), key `income`, backup version 4. `AccountingSummary` in `ui/Screens.kt`. History merges income and expenses by day.
 - Bottom bar: `Tab` enum (`data/Model.kt`), `BottomBar(selected, hidden, onSelect)` in `ui/NavBar.kt`. Add is `AddButton`, drawn by `LumenApp` over the section screens (`ADD_SCREENS`).
 - Strings: new keys in en, ru, be.
 - CI: `.github/workflows/build-debug.yml`, `build-release.yml` and the composite action `.github/actions/build-android/action.yml` replace `android.yml` and `release.yml`. Run **Build Debug** by hand on main after an Android patch.
 - Not built here: Android compiles only in CI. Checked here: the data layer (`Model`, `Rates`, `Assets`, `Storage`, `Backup`) compiled with kotlinc against stubs and its logic ran; the workflows passed actionlint. Compose code was not compiled. Check on a phone: the Settings checkboxes, the Accounting columns with long amounts, the floating Add button over the last list row, Assets tap-to-switch, and a rate update with the phone online (Settings shows the date).
+
+## Android: security pass, needed currencies (after 0.2.0, not released)
+
+Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only; the web client is unchanged.
+
+- Audit of `android/`: no reflection, dynamic loading, shell calls, WebView, clipboard or device identifiers; the one network call is the rate lookup. What looked
+  like a surprise was WorkManager: per developer.android.com it uses `RECEIVE_BOOT_COMPLETED` and `WAKE_LOCK` (and `ACCESS_NETWORK_STATE`), so the merged manifest asked for
+  more than the one line in `AndroidManifest.xml` said. It is removed (`data/RateUpdates.kt`, the dependency, `ACCESS_NETWORK_STATE`). Rates now refresh when the app is
+  open: the totals only show on screen, so nothing is lost except a refresh while the app is closed. A failed fetch is tried again the next time the app opens.
+- CI: actions pinned to commit SHAs (the release job holds the signing key); release notes add the signing certificate's SHA-256.
+- Home: the currency button in the upper-right corner shows the ISO code only (`CurrencyMenu`).
+- Settings: **Needed currencies** is one drop-down (`MenuButton` with `checklist = true`): check box, full name (`Currency.nameRes()`, `cur_*` strings in en, ru, be), ISO code at the right. The button lists the ticked codes.
+- Play Protect is unchanged: none of this removes the prompt; the registration steps above do.
+- Not built here: Android compiles only in CI. Run **Build Debug** by hand on main. Check on a phone: the menu with ten rows on a small screen, the button with all ten ticked
+  (the list is cut with an ellipsis, the arrow stays), TalkBack announcing ticked rows, and the Settings "Rates updated" date after opening the app online.
 
 ## Spec 0.3.0 (docs only, nothing built)
 

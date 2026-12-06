@@ -116,8 +116,8 @@
     <string name="new_income">Новы даход</string>
     <string name="save_income">Захаваць даход</string>
     <string name="no_rate_note">Без курсу, не ўлічана: %1$d</string>
-    <string name="currencies">Валюты</string>
-    <string name="currencies_help">Адзначце патрэбныя валюты. Яны з’явяцца ва ўсіх меню, а курсы раз на суткі будуць загружацца з Google Finance. Перадаюцца толькі коды валют, не вашы сумы. Асноўная валюта застаецца адзначанай.</string>
+    <string name="currencies">Патрэбныя валюты</string>
+    <string name="currencies_help">Адзначце патрэбныя валюты. Яны з’явяцца ва ўсіх меню, а курсы будуць загружацца з Google Finance не часцей за раз на суткі, пакуль праграма адкрыта. Перадаюцца толькі коды валют, не вашы сумы. Асноўная валюта застаецца адзначанай.</string>
     <string name="rates_updated">Курсы абноўлены %1$s</string>
     <string name="rates_never">Курсы яшчэ не загружаны. Яны загрузяцца, калі тэлефон будзе ў сетцы.</string>
     <string name="dashboard">Экран «Галоўная»</string>
@@ -127,4 +127,14 @@
     <string name="bottom_bar">Ніжняя панэль</string>
     <string name="bottom_bar_help">Абярыце ўкладкі, якія паказваць. «Налады» застаюцца заўсёды.</string>
     <string name="next_currency">Наступная валюта</string>
+    <string name="cur_eur">Еўра</string>
+    <string name="cur_usd">Долар ЗША</string>
+    <string name="cur_rub">Расійскі рубель</string>
+    <string name="cur_byn">Беларускі рубель</string>
+    <string name="cur_kzt">Казахстанскі тэнге</string>
+    <string name="cur_uzs">Узбекскі сум</string>
+    <string name="cur_azn">Азербайджанскі манат</string>
+    <string name="cur_amd">Армянскі драм</string>
+    <string name="cur_kgs">Кыргызскі сом</string>
+    <string name="cur_tjs">Таджыкскі самані</string>
 </resources>

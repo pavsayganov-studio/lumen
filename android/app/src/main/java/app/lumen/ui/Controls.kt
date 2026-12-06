@@ -48,9 +48,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -225,6 +229,8 @@ internal fun ViewBar(
 /**
  * A field-style button that opens a menu: the one look for a value picked from a short list. [current] is what the button shows and
  * [label] the text of each item. [wide] stretches it over the row; [compact] is the narrow form that sits inside a text field.
+ * [checklist] makes the menu a list of check boxes: a tap toggles the item and the menu stays open. A [locked] item cannot be changed.
+ * [note] is a muted text at the right edge of an item.
  */
 @Composable
 internal fun <T> MenuButton(
@@ -237,6 +243,9 @@ internal fun <T> MenuButton(
     modifier: Modifier = Modifier,
     wide: Boolean = false,
     compact: Boolean = false,
+    checklist: Boolean = false,
+    locked: (T) -> Boolean = { false },
+    note: (T) -> String? = { null },
 ) {
     var open by remember { mutableStateOf(false) }
     Box(if (wide) modifier.fillMaxWidth() else modifier) {
@@ -251,22 +260,56 @@ internal fun <T> MenuButton(
                 .padding(horizontal = if (compact) 10.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(current, color = palette.ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (wide) Spacer(Modifier.weight(1f))
+            Text(
+                current,
+                color = palette.ink,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (wide) Modifier.weight(1f) else Modifier,
+            )
             Text(" \u25BE", color = palette.muted)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = palette.raised) {
             items.forEach { item ->
                 val on = selected(item)
+                val fixed = locked(item)
+                val detail = note(item)
                 DropdownMenuItem(
                     text = {
                         Text(
                             label(item),
-                            color = if (on) palette.accent else palette.ink,
+                            color = when {
+                                fixed -> palette.muted
+                                on -> palette.accent
+                                else -> palette.ink
+                            },
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                         )
                     },
-                    onClick = { open = false; onSelect(item) },
+                    onClick = {
+                        if (!checklist) open = false
+                        onSelect(item)
+                    },
+                    modifier = if (checklist) {
+                        Modifier.semantics {
+                            role = Role.Checkbox
+                            toggleableState = if (on) ToggleableState.On else ToggleableState.Off
+                        }
+                    } else {
+                        Modifier
+                    },
+                    leadingIcon = if (checklist) {
+                        { Checkbox(on, null, enabled = !fixed, colors = checkColors()) }
+                    } else {
+                        null
+                    },
+                    trailingIcon = if (detail != null) {
+                        { Text(detail, color = palette.muted, fontSize = 13.sp) }
+                    } else {
+                        null
+                    },
+                    enabled = !fixed,
                 )
             }
         }
@@ -275,11 +318,11 @@ internal fun <T> MenuButton(
 
 internal fun currencyLabel(currency: Currency): String = currency.sign() + "  " + currency.name
 
-/** Total (every currency, listed side by side, never added) first, then each currency in use. */
+/** Total (every currency, listed side by side, never added) first, then each currency in use. The ISO code only, never a sign. */
 @Composable
 internal fun CurrencyMenu(selected: Currency?, options: List<Currency>, onSelect: (Currency?) -> Unit) {
     val total = stringResource(R.string.total)
-    val label = { c: Currency? -> if (c == null) total else currencyLabel(c) }
+    val label = { c: Currency? -> c?.name ?: total }
     MenuButton(label(selected), listOf<Currency?>(null) + options, label, { it == selected }, stringResource(R.string.pick_currency), onSelect)
 }
 
@@ -328,21 +371,20 @@ internal fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, 
         Modifier.fillMaxWidth().heightIn(min = Dimens.touch).toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(
-            checked,
-            null,
-            enabled = enabled,
-            colors = CheckboxDefaults.colors(
-                checkedColor = palette.accent,
-                uncheckedColor = palette.muted,
-                checkmarkColor = palette.onAccent,
-                disabledCheckedColor = palette.accent.copy(alpha = 0.4f),
-            ),
-        )
+        Checkbox(checked, null, enabled = enabled, colors = checkColors())
         Spacer(Modifier.width(8.dp))
         Text(label, color = if (enabled) palette.ink else palette.muted)
     }
 }
+
+/** The one look of a check box: accent when ticked, dimmed when locked. */
+@Composable
+private fun checkColors() = CheckboxDefaults.colors(
+    checkedColor = palette.accent,
+    uncheckedColor = palette.muted,
+    checkmarkColor = palette.onAccent,
+    disabledCheckedColor = palette.accent.copy(alpha = 0.4f),
+)
 
 /** An icon-only button with a 48dp touch target. [label] is what a screen reader says. */
 @Composable

@@ -286,14 +286,26 @@ internal fun SettingsScreen(
         CurrencyPicker(currency, onCurrency, Modifier.padding(top = 10.dp), wide = true)
         Heading(stringResource(R.string.currencies), 18.sp, Modifier.padding(top = 20.dp))
         Text(stringResource(R.string.currencies_help), color = palette.muted, fontSize = 13.sp)
-        Currency.entries.forEach { c ->
+        val currencyNames = Currency.entries.associateWith { stringResource(it.nameRes()) }
+        MenuButton(
+            Currency.entries.filter { it in enabled }.joinToString(", ") { it.name },
+            Currency.entries,
+            { currencyNames.getValue(it) },
+            { it in enabled },
+            stringResource(R.string.currencies),
+            { c -> onEnabled(if (c in enabled) enabled - c else enabled + c) },
+            Modifier.padding(top = 10.dp),
+            wide = true,
+            checklist = true,
             // The main currency stays ticked: it is where new expenses start.
-            CheckRow(currencyLabel(c), c in enabled, enabled = c != currency) { on -> onEnabled(if (on) enabled + c else enabled - c) }
-        }
+            locked = { it == currency },
+            note = { it.name },
+        )
         Text(
             if (rates.updated > 0) stringResource(R.string.rates_updated, shortDate(rates.updatedOn.toString())) else stringResource(R.string.rates_never),
             color = palette.muted,
             fontSize = 13.sp,
+            modifier = Modifier.padding(top = 10.dp),
         )
         Heading(stringResource(R.string.dashboard), 18.sp, Modifier.padding(top = 20.dp))
         Text(stringResource(R.string.dashboard_help), color = palette.muted, fontSize = 13.sp)

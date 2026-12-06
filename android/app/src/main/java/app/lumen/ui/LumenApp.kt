@@ -47,8 +47,8 @@ import app.lumen.data.loadIncome
 import app.lumen.data.loadProjects
 import app.lumen.data.loadRates
 import app.lumen.data.loadTheme
-import app.lumen.data.observeRates
 import app.lumen.data.paymentFor
+import app.lumen.data.refreshRates
 import app.lumen.data.renamed
 import app.lumen.data.saveAssets
 import app.lumen.data.saveBudget
@@ -60,11 +60,13 @@ import app.lumen.data.saveExpenses
 import app.lumen.data.saveHiddenTabs
 import app.lumen.data.saveIncome
 import app.lumen.data.saveProjects
+import app.lumen.data.saveRates
 import app.lumen.data.saveTheme
 import app.lumen.data.seedCurrencies
-import app.lumen.data.updateRatesNow
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal enum class Screen { Home, Projects, Project, ProjectEdit, Assets, AssetEdit, Settings, Add, Budget }
 
@@ -105,14 +107,19 @@ fun LumenApp() {
                     .also { saveEnabledCurrencies(context, it) },
         )
     }
-    // Saved by the daily background update; the screen follows when it lands.
+    // Rates are fetched while the app is open, when they are a day old or a ticked currency has none. There is no background work.
     var rates by remember { mutableStateOf(loadRates(context)) }
-    DisposableEffect(context) {
-        val stop = observeRates(context) { rates = it }
-        onDispose(stop)
+    LaunchedEffect(enabled) {
+        val now = System.currentTimeMillis()
+        val wanted = enabled + currency
+        if (rates.needsUpdate(wanted, now)) {
+            val fresh = withContext(Dispatchers.IO) { refreshRates(wanted, rates, now) }
+            if (fresh != null) {
+                rates = fresh
+                saveRates(context, fresh)
+            }
+        }
     }
-    // A currency with no rate yet (just ticked, or the first launch) is not left waiting for the next daily run.
-    LaunchedEffect(enabled) { if (!rates.covers(enabled)) updateRatesNow(context) }
     LaunchedEffect(expenses) { saveExpenses(context, expenses) }
     LaunchedEffect(projects) { saveProjects(context, projects) }
     LaunchedEffect(categories) { saveCategories(context, categories) }
