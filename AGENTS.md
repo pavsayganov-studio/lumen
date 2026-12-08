@@ -45,14 +45,13 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   Saved amounts are never converted. Budget-mode Total lists each currency side by side. Only display totals use exchange rates (`Rates`,
   `data/Rates.kt`): the Assets total and the Accounting dashboard. Settings holds the main currency: new expenses start in it, the budget is in
   it, and saved entries with no `currency` field (older versions) are read as being in it.
-- Android ticked currencies (Settings, `data/Storage.kt` key `currencies`): every currency menu and picker offers only these (Home menu, Assets,
-  the currency inside an amount field, the new-project drop-down). The main currency is always ticked. Until the person chooses, the main currency
-  and every currency already in use are ticked (`seedCurrencies`). A currency unticked while on screen falls back to Total / the main currency.
-  Settings picks them in one drop-down, Needed currencies (`MenuButton` in checklist mode): the full currency name (`Currency.nameRes()`,
-  strings `cur_*`), the ISO code at the right, a check box; the menu stays open while ticking and the main currency is locked on.
+- Android offered currencies (`OFFERED_CURRENCIES`, `Money.kt`): RUB, BYN, USD, EUR, in that order, always. Every currency menu and picker offers these four and
+  nothing else (Home menu, Assets, the main currency in Settings, the currency inside an amount field, the new-project drop-down); there is no setting for
+  it. The other six stay in `Currency` so older saves read and show. An amount in one of them is still counted and listed side by side under Total, but
+  cannot be picked; a view in such a currency falls back to Total (Home) or the main currency (Assets).
 - Android exchange rates: `Rates` = units per 1 USD, saved under key `rates` (not in the backup). Fetched only while the app is open
-  (`LaunchedEffect` in `LumenApp`): when the saved rates are a day old or more, or a ticked currency has none (`Rates.needsUpdate`). Each
-  ticked currency reads `https://www.google.com/finance/quote/USD-XXX` (the `data-last-price` attribute; Google Finance has no public API,
+  (`LaunchedEffect` in `LumenApp`): when the saved rates are a day old or more, or a currency that is offered, is the main one or is in use has none (`Rates.needsUpdate`). Each
+  of those currencies reads `https://www.google.com/finance/quote/USD-XXX` (the `data-last-price` attribute; Google Finance has no public API,
   so this can break). Only currency codes are sent. A rate that fails keeps its old value and is tried again the next time the app opens.
   There is no background work: no WorkManager, no boot receiver, no wake lock. An amount without a rate is never guessed: it is listed
   beside the total (Assets) or counted in a note (Accounting). The app itself asks for `INTERNET` only.
@@ -61,7 +60,7 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   the main currency at the saved rates. Income (`Income`, key `income`, backup version 4) is entered on the Add screen in Accounting mode only
   (Expense / Income switch) and shows in History with a green plus. The ring and Budget figures stay Budget-mode only.
 - Android Home shows one period and one currency (`ViewBar`, `Controls.kt`). Period: the current calendar month by default, or a
-  date range from the calendar (`Period`). Currency: Total or any currency in use; its button shows the ISO code only, never a sign.
+  date range from the calendar (`Period`). Currency: Total or any offered currency; its button shows the ISO code only, never a sign.
   Neither is saved.
   History lists only what is in view. A whole month in one currency shows the ring: in the main currency with Budget, Spent and
   Available, in any other currency empty with what was spent (the budget is in the main currency only). A date range or Total shows
@@ -88,18 +87,19 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
 - Android assets (`data/Assets.kt`, `ui/AssetScreens.kt`): bank accounts typed in by hand (`Asset`: bank, amount, currency), shown on the
   Assets tab under the total and its "As of" date; a tap opens the account card. The total is in the chosen currency (the main one until
   another is picked; not saved). The total converts every account at the saved rates; an account whose currency has no rate yet is not added in
-  and is listed beside the total as not converted. Tapping the total moves to the next ticked currency (the drop-down does the same). Saved under
+  and is listed beside the total as not converted. Tapping the total moves to the next offered currency (the drop-down does the same). Saved under
   key `assets` and in the backup.
 - Android drop-downs (`MenuButton`, `Controls.kt`): the one control for a value picked from a short list. Used for the Home currency menu,
   the Assets currency, the main currency, the dashboard mode and the theme in Settings, and the currency inside an amount field (`AmountField`).
-  With `checklist = true` it is a multi-select (check boxes, stays open, locked rows): Settings uses it for the needed currencies.
 - Projects: `scheduleRows` (web) and `Project.rows` (Android) are the single list of planned payments. A row is paid only by a
   recorded transaction with the same `planRef` (web also `paidBefore` for old installments). Never assume payment by date;
   unpaid rows stay Due. Balance due = price − recorded payments.
 - Android projects: kinds Home, Car, Trip, Other; price; optional target date; schedule = `PlanItem`s. "Split the balance" replaces
   the unpaid rows with N monthly payments (cents exact); "Add planned cost" adds one dated row. A payment is a real `Expense` with
   `projectId` (+ `planRef`) in the normal history and the month's spending. Deleting a payment un-pays its row. Deleting a project
-  keeps its payments, detached.
+  keeps its payments, detached. `Project.saved` is money put aside, typed in by hand (a field in the project editor, or a tap on Saved on the project
+  screen): it is not a payment and never changes the balance due. The project screen shows price, saved and paid as three nested rings on the scale of
+  the price (`ProjectRings`, `Components.kt`), with a Price / Saved / Paid / Balance due grid under them. The web project already has its own saved amount.
 - Posted spending, the ring and the trend ignore future plan rows; only Upcoming merges them in.
 - Category ids stay English; display names come from `catLabel`.
 - Android UI: system bars are handled once, in `LumenApp` (`safeDrawingPadding`). Rows that pair a label with an amount use
@@ -108,7 +108,7 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
 ## Storage (never lose data)
 - Web: Zustand `persist` to localStorage; after loading, the app asks the browser for persistent storage (`keepStorage`) so the
   data is not evicted under storage pressure.
-- Android: SharedPreferences `lumen` (keys `extra` = expenses, `projects`, `budget`, `currency`, `theme`, `categories`, `assets`, `income`, `currencies`, `dashboard`, `hidden_tabs`, `tab_order`, `rates`). The platform writes
+- Android: SharedPreferences `lumen` (keys `extra` = expenses, `projects`, `budget`, `currency`, `theme`, `categories`, `assets`, `income`, `dashboard`, `hidden_tabs`, `tab_order`, `rates`). The platform writes
   atomically and flushes when the app stops. Text that fails to parse is copied to `unreadable_<key>` before anything is saved
   over it. Never replace a loader with `getOrDefault(emptyList())`. Loaders heal themselves: `readList` keeps the sound records when only some are
   damaged, settings with an unknown value fall back to their default, `loadTabOrder` repairs the tab order.
@@ -120,11 +120,11 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   `title` in forms); there are no chips for it. Sizes come from `Dimens`, not literals.
 - Android `allowBackup` stays false: no cloud copy of financial data. Moving to another phone = the backup file.
 - Android backup (Settings): one readable JSON file through the system file picker (`data/Backup.kt`), no permissions, no network.
-  `{app: "lumen-backup", version: 4, exported, budget, expenses, projects, categories, assets, income}`. Restore replaces all of them after a
+  `{app: "lumen-backup", version: 5, exported, budget, expenses, projects, categories, assets, income}`. Restore replaces all of them after a
   confirmation; currency, theme and language stay as the phone has them. The file is not encrypted; the UI says so.
   Add fields only with a version bump and keep reading the old ones: version 1 files load, their entries take the phone's main currency;
-  version 2 files load with no assets and no deleted or renamed built-in categories; versions below 4 load with no income. Ticked currencies,
-  dashboard mode, bottom-bar tabs and rates are phone settings, not part of the backup.
+  version 2 files load with no assets and no deleted or renamed built-in categories; versions below 4 load with no income; versions below 5 load with saved 0. Dashboard mode,
+  bottom-bar tabs and rates are phone settings, not part of the backup.
 - Web backup: `LUMEN1` code (gzip + base64url, optional password). Not interchangeable with the Android file: the models differ.
 - Updating the Android app keeps data only if the new APK has the same package (`app.lumen`), the same signing key and a higher
   `versionCode`. Never ship a debug-signed APK over a release one; uninstalling erases the data.

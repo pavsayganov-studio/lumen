@@ -52,10 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lumen.R
 import app.lumen.data.Currency
+import app.lumen.data.OFFERED_CURRENCIES
 import app.lumen.data.Period
 import java.time.Instant
 import java.time.LocalDate
@@ -274,8 +272,7 @@ internal fun ViewBar(
 /**
  * A field-style button that opens a menu: the one look for a value picked from a short list. [current] is what the button shows and
  * [label] the text of each item. [wide] stretches it over the row; [compact] is the narrow form that sits inside a text field.
- * [checklist] makes the menu a list of check boxes: a tap toggles the item and the menu stays open. A [locked] item cannot be changed.
- * [note] is a muted text at the right edge of an item. [title] is a small muted label above the value, the look of a date field.
+ * [title] is a small muted label above the value, the look of a date field.
  */
 @Composable
 internal fun <T> MenuButton(
@@ -288,9 +285,6 @@ internal fun <T> MenuButton(
     modifier: Modifier = Modifier,
     wide: Boolean = false,
     compact: Boolean = false,
-    checklist: Boolean = false,
-    locked: (T) -> Boolean = { false },
-    note: (T) -> String? = { null },
     title: String? = null,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -315,43 +309,14 @@ internal fun <T> MenuButton(
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = palette.raised) {
             items.forEach { item ->
                 val on = selected(item)
-                val fixed = locked(item)
-                val detail = note(item)
                 DropdownMenuItem(
                     text = {
-                        Text(
-                            label(item),
-                            color = when {
-                                fixed -> palette.muted
-                                on -> palette.accent
-                                else -> palette.ink
-                            },
-                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        )
+                        Text(label(item), color = if (on) palette.accent else palette.ink, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
                     },
                     onClick = {
-                        if (!checklist) open = false
+                        open = false
                         onSelect(item)
                     },
-                    modifier = if (checklist) {
-                        Modifier.semantics {
-                            role = Role.Checkbox
-                            toggleableState = if (on) ToggleableState.On else ToggleableState.Off
-                        }
-                    } else {
-                        Modifier
-                    },
-                    leadingIcon = if (checklist) {
-                        { Checkbox(on, null, enabled = !fixed, colors = checkColors()) }
-                    } else {
-                        null
-                    },
-                    trailingIcon = if (detail != null) {
-                        { Text(detail, color = palette.muted, fontSize = 13.sp) }
-                    } else {
-                        null
-                    },
-                    enabled = !fixed,
                 )
             }
         }
@@ -360,7 +325,7 @@ internal fun <T> MenuButton(
 
 internal fun currencyLabel(currency: Currency): String = currency.sign() + "  " + currency.name
 
-/** Total (every currency, listed side by side, never added) first, then each currency in use. The ISO code only, never a sign. */
+/** Total (every currency, listed side by side, never added) first, then each offered currency. The ISO code only, never a sign. */
 @Composable
 internal fun CurrencyMenu(selected: Currency?, options: List<Currency>, onSelect: (Currency?) -> Unit) {
     val total = stringResource(R.string.total)
@@ -368,7 +333,7 @@ internal fun CurrencyMenu(selected: Currency?, options: List<Currency>, onSelect
     MenuButton(label(selected), listOf<Currency?>(null) + options, label, { it == selected }, stringResource(R.string.pick_currency), onSelect)
 }
 
-/** The currencies in [options] (every one by default) in a drop-down. [compact] shows only the sign, for the narrow form inside an amount field. */
+/** The currencies in [options] (the offered ones by default) in a drop-down. [compact] shows only the sign, for the narrow form inside an amount field. */
 @Composable
 internal fun CurrencyPicker(
     selected: Currency,
@@ -376,7 +341,7 @@ internal fun CurrencyPicker(
     modifier: Modifier = Modifier,
     wide: Boolean = false,
     compact: Boolean = false,
-    options: List<Currency> = Currency.entries,
+    options: List<Currency> = OFFERED_CURRENCIES,
 ) {
     MenuButton(
         if (compact) selected.sign() else currencyLabel(selected),

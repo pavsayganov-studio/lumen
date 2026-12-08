@@ -46,6 +46,7 @@ import app.lumen.data.payments
 import app.lumen.data.plainAmount
 import app.lumen.data.progress
 import app.lumen.data.rows
+import app.lumen.data.savedShare
 import app.lumen.data.splitBalance
 import java.time.LocalDate
 
@@ -113,8 +114,24 @@ private fun Totals(p: Project, expenses: List<Expense>) {
     }
 }
 
+/** Price, saved, paid and balance due in two rows. The dots are the key of the rings above; a tap on Saved changes it. */
+@Composable
+private fun ProjectTotals(p: Project, expenses: List<Expense>, onSaved: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.gap)) {
+        Row(Modifier.fillMaxWidth()) {
+            Stat(stringResource(R.string.price), money(p.price), Modifier.weight(1f), dot = palette.ink.copy(alpha = 0.5f))
+            Stat(stringResource(R.string.saved), money(p.saved), Modifier.weight(1f), onSaved, dot = SavingsColor)
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Stat(stringResource(R.string.paid), money(p.paid(expenses)), Modifier.weight(1f), dot = palette.accent)
+            Stat(stringResource(R.string.balance_due), money(p.balance(expenses)), Modifier.weight(1f))
+        }
+    }
+}
+
 private sealed interface Dialog {
     data class Pay(val row: PlanItem?) : Dialog
+    data object Saved : Dialog
     data object Cost : Dialog
     data object Split : Dialog
     data object Delete : Dialog
@@ -137,8 +154,13 @@ internal fun ProjectScreen(
     val rows = project.rows(expenses, today.toString())
     val needed = if (project.plan.isEmpty()) project.neededPerMonth(expenses, today) else null
     Detail(project.name, kindName(project.kind), onClose = onClose) {
-        ProgressBar(project.progress(expenses))
-        Totals(project, expenses)
+        ProjectRings(
+            project.savedShare(),
+            project.progress(expenses),
+            money(project.price),
+            stringResource(R.string.project_rings_desc, money(project.price), money(project.saved), money(project.paid(expenses))),
+        )
+        ProjectTotals(project, expenses) { dialog = Dialog.Saved }
         if (project.deadline != null) {
             Text(stringResource(R.string.target_date) + ": " + shortDate(project.deadline), color = palette.muted, modifier = Modifier.padding(top = 8.dp))
         }
@@ -188,6 +210,7 @@ internal fun ProjectScreen(
 
     when (val d = dialog) {
         is Dialog.Pay -> PayDialog(d.row?.amount, { amount -> onPay(amount, d.row); dialog = null }, { dialog = null })
+        Dialog.Saved -> SavedDialog(project.saved, { amount -> onSave(project.copy(saved = amount)); dialog = null }, { dialog = null })
         Dialog.Cost -> CostDialog(
             { title, amount, date ->
                 onSave(project.copy(plan = project.plan + PlanItem("c${System.currentTimeMillis()}", title, amount, date.toString())))
@@ -226,6 +249,18 @@ private fun PayDialog(planned: Double?, onConfirm: (Double) -> Unit, onDismiss: 
         stringResource(R.string.add_payment),
         stringResource(R.string.save),
         { parseAmount(amount)?.takeIf { it > 0 }?.let(onConfirm) },
+        onDismiss,
+    ) { Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal) }
+}
+
+/** What is put aside for the project so far, as one total; empty means nothing. */
+@Composable
+private fun SavedDialog(current: Double, onConfirm: (Double) -> Unit, onDismiss: () -> Unit) {
+    var amount by rememberSaveable { mutableStateOf(if (current > 0) plainAmount(current) else "") }
+    FormDialog(
+        stringResource(R.string.saved),
+        stringResource(R.string.save),
+        { (if (amount.isBlank()) 0.0 else parseAmount(amount))?.let(onConfirm) },
         onDismiss,
     ) { Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal) }
 }
@@ -271,10 +306,12 @@ internal fun ProjectEditor(initial: Project?, startCurrency: Currency, currencie
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var kind by rememberSaveable { mutableStateOf(initial?.kind ?: ProjectKind.Home) }
     var price by rememberSaveable { mutableStateOf(initial?.price?.let { plainAmount(it) } ?: "") }
+    var saved by rememberSaveable { mutableStateOf(initial?.saved?.takeIf { it > 0 }?.let { plainAmount(it) } ?: "") }
     var currency by rememberSaveable { mutableStateOf(startCurrency) }
     var deadline by rememberSaveable { mutableStateOf(initial?.deadline) }
     val value = parseAmount(price)
-    val valid = value != null && value > 0 && name.isNotBlank()
+    val savedValue = if (saved.isBlank()) 0.0 else parseAmount(saved)
+    val valid = value != null && value > 0 && name.isNotBlank() && savedValue != null
     val kinds = ProjectKind.entries.associateWith { kindName(it) }
     FormScreen(stringResource(if (initial == null) R.string.new_project else R.string.edit_project), onClose) {
         Field(name, stringResource(R.string.name), { name = it })
@@ -282,6 +319,7 @@ internal fun ProjectEditor(initial: Project?, startCurrency: Currency, currencie
         val kindTitle = stringResource(R.string.project_kind)
         MenuButton(kinds.getValue(kind), ProjectKind.entries, { kinds.getValue(it) }, { it == kind }, kindTitle, { kind = it }, wide = true, title = kindTitle)
         Field(price, stringResource(R.string.price), { price = it }, KeyboardType.Decimal)
+        Field(saved, stringResource(R.string.saved), { saved = it }, KeyboardType.Decimal)
         // The payments are made in this currency, so it is chosen once, when the project is created.
         if (initial == null) {
             val currencyTitle = stringResource(R.string.project_currency)
@@ -297,7 +335,7 @@ internal fun ProjectEditor(initial: Project?, startCurrency: Currency, currencie
             onClick = {
                 if (valid && value != null) {
                     val base = initial ?: Project("p${System.currentTimeMillis()}", name, kind, value, currency)
-                    onSave(base.copy(name = name.trim(), kind = kind, price = value, deadline = deadline))
+                    onSave(base.copy(name = name.trim(), kind = kind, price = value, deadline = deadline, saved = savedValue ?: 0.0))
                 }
             },
             enabled = valid,

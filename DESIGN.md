@@ -44,26 +44,28 @@ Shopping `#8B7CFF`, Entertainment `#F6C445`, Health `#34D399`.
 - **Period title**: month and year with a ▾, or a date range (one step smaller). Tap opens a year stepper and a 3×4 month grid; "Date range" opens the calendar (tap the first day, then the last). Used on Home.
 - **Drop-down** (`MenuButton`): the one look for a value picked from a short list: a field-style button (48dp, control radius, ink 6%) with a ▾.
   The menu is a raised surface; the current item is in accent. Used for the currency menu in the upper-right corner of Home (Total first, then
-  each currency in use, by ISO code only, no sign), the currency of the Assets total, and the main currency and the theme in Settings (full
+  RUB, BYN, USD, EUR, by ISO code only, no sign), the currency of the Assets total, and the main currency and the theme in Settings (full
   width). Inside an amount field it is the narrow form: the currency sign only, at the right edge.
-  Checklist form (`checklist = true`): every row has a check box (accent when ticked, dimmed when locked), the full name and a muted ISO code
-  at the right; the menu stays open while ticking. Used for Needed currencies in Settings (full width; the button lists the ticked codes).
 - **Form page** (`FormScreen`): Close, a 28sp title, then the fields, all `Dimens.gap` (12dp) apart. The project kind and currency are drop-downs with a small muted title above the value, the same look as a date field.
 - **Category list** (Add): all categories as colored text rows, none selected when the screen opens. Each row ends in a pencil (opens the
   category editor in place of the form) and a trash (asks first): 22dp muted icons in 48dp targets. "+ New category" in accent below the rows.
 - **History**: a section header with the count and ▾/▴, open by default. Rows are grouped by day, newest first: a muted date, then that
   day's rows (comment or, without one, the category as the title; the category beneath a comment; amount; ✕ to delete). A hairline separates days.
-- **Assets**: the total on top (muted title with the currency drop-down at the right, 40sp figure that moves to the next ticked currency when
+- **Assets**: the total on top (muted title with the currency drop-down at the right, 40sp figure that moves to the next offered currency when
   tapped, muted "As of" date and "Rates updated" date; currencies without a rate beneath as not converted), then the add-account button (a prompt card while there are none), then one row per account; a tap opens its card.
-- **Progress bar**: 8dp, rounded, accent gradient on ink 8%. Used for a project's paid share.
+- **Progress bar**: 8dp, rounded, accent gradient on ink 8%. Used for a project's paid share on its card in the list.
+- **Project rings** (`ProjectRings`): three nested rings on one scale, the price being the full circle: price outside (ink at 50%), saved in the middle
+  (`SavingsColor`, the orange of saving), paid inside (accent). 14dp strokes, 8dp apart, each on a 20% track; the price is in the middle. Under them a
+  two-by-two grid (`Stat` with a colored `dot` as the key): Price, Saved, Paid, Balance due; a tap on Saved opens the amount dialog.
 - **Row (`TxRow`)**: title truncates, amount stays; subtitle muted 13sp. Paid rows ✓ in good, due rows amount in danger.
 - **Dialogs** (`FormDialog`): bg surface, card radius, title 20sp, fields 12dp apart; a quiet muted Cancel and a filled confirm button (accent, or danger red for a deletion, dimmed while the form is not valid). New category: a dot in the color it will get, the name field, a length counter. Dates use the system date picker.
 - **Choice chips**: 48dp, accent fill when selected.
 
 ## Mark and ring
-The app icon and the Home ring share one geometry: a full track, a cyan arc from 141 to 39 degrees (clockwise, over the top), an orange segment centred at the bottom
-(65 to 115 degrees), equal gaps, mirror-symmetric about the vertical axis; the spark sits at the exact centre. The Home ring has the track and the fill in one
-stroke width, the fill starts at the top (12 o'clock) and is lit from top to bottom.
+The app icon is a ring that starts at 6 o'clock and runs clockwise, like a gauge: a track, a cyan arc for the first 85% and an orange segment for the last 15%
+(36 to 90 degrees clockwise from 3 o'clock, about 4 to 6 o'clock, the redline). Arc ends (centre lines, round caps, a small equal gap at each junction): cyan 100.5 to
+25.5, orange 46.5 to 79.5. The spark sits at the exact centre. The Home ring shares the track and the stroke width: one stroke width, the fill starts at the
+top (12 o'clock) and is lit from top to bottom.
 
 ## Changes in 0.2.0
 - Palette gained `accentFrom`, `accentTo` and `danger`; the budget ring now uses the palette gradient (it was a fixed dark-theme cyan, wrong in Light).

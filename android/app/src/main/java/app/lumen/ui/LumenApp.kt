@@ -30,6 +30,7 @@ import app.lumen.data.DashboardMode
 import app.lumen.data.Expense
 import app.lumen.data.Income
 import app.lumen.data.Ledger
+import app.lumen.data.OFFERED_CURRENCIES
 import app.lumen.data.Period
 import app.lumen.data.Project
 import app.lumen.data.ThemeMode
@@ -41,7 +42,6 @@ import app.lumen.data.loadBudget
 import app.lumen.data.loadCategories
 import app.lumen.data.loadCurrency
 import app.lumen.data.loadDashboard
-import app.lumen.data.loadEnabledCurrencies
 import app.lumen.data.loadExpenses
 import app.lumen.data.loadHiddenTabs
 import app.lumen.data.loadIncome
@@ -57,7 +57,6 @@ import app.lumen.data.saveBudget
 import app.lumen.data.saveCategories
 import app.lumen.data.saveCurrency
 import app.lumen.data.saveDashboard
-import app.lumen.data.saveEnabledCurrencies
 import app.lumen.data.saveExpenses
 import app.lumen.data.saveHiddenTabs
 import app.lumen.data.saveIncome
@@ -65,7 +64,6 @@ import app.lumen.data.saveProjects
 import app.lumen.data.saveRates
 import app.lumen.data.saveTabOrder
 import app.lumen.data.saveTheme
-import app.lumen.data.seedCurrencies
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
@@ -103,19 +101,14 @@ fun LumenApp() {
     var dashboard by remember { mutableStateOf(loadDashboard(context)) }
     var hiddenTabs by remember { mutableStateOf(loadHiddenTabs(context)) }
     var tabOrder by remember { mutableStateOf(loadTabOrder(context)) }
-    // The currencies ticked in Settings. Until the person chooses, the main currency and every one already in use.
-    var enabled by remember {
-        mutableStateOf(
-            loadEnabledCurrencies(context)
-                ?: seedCurrencies(currency, (expenses.map { it.currency } + projects.map { it.currency } + assets.map { it.currency } + income.map { it.currency }))
-                    .also { saveEnabledCurrencies(context, it) },
-        )
-    }
-    // Rates are fetched while the app is open, when they are a day old or a ticked currency has none. There is no background work.
+    // Rates are fetched while the app is open, when they are a day old or a currency that is offered, is the main one or is in use has none.
+    // There is no background work.
     var rates by remember { mutableStateOf(loadRates(context)) }
-    LaunchedEffect(enabled) {
+    val wanted = remember(currency, expenses, projects, assets, income) {
+        (OFFERED_CURRENCIES + currency + expenses.map { it.currency } + projects.map { it.currency } + assets.map { it.currency } + income.map { it.currency }).toSet()
+    }
+    LaunchedEffect(wanted) {
         val now = System.currentTimeMillis()
-        val wanted = enabled + currency
         if (rates.needsUpdate(wanted, now)) {
             val fresh = withContext(Dispatchers.IO) { refreshRates(wanted, rates, now) }
             if (fresh != null) {
@@ -164,12 +157,11 @@ fun LumenApp() {
         else -> shown
     }
     val deleteExpense = { id: String -> expenses = expenses.filterNot { it.id == id } }
-    val currencies = Currency.entries.filter { it in enabled }
-    // A currency that was unticked while it was on screen falls back to Total (Home) or the main currency (Assets).
+    val currencies = OFFERED_CURRENCIES
+    // A currency that is not offered (an older save in tenge, say) falls back to Total (Home) or the main currency (Assets).
     val view = currencies.firstOrNull { it.name == viewCode }
     val onShown = { picked: Currency? -> viewCode = picked?.name ?: "" }
     val assetsView = currencies.firstOrNull { it.name == assetsCode } ?: currency
-    val setEnabled = { picked: Set<Currency> -> enabled = picked; saveEnabledCurrencies(context, picked) }
     // Back on Home the new entry must be in view; Total already shows every currency.
     val addedIn = { added: Currency -> if (view != null) viewCode = added.name; screen = Screen.Home }
 
@@ -212,14 +204,12 @@ fun LumenApp() {
                         currency,
                         themeMode,
                         Ledger(budget, expenses, projects, categories, assets, income),
-                        enabled,
                         dashboard,
                         hiddenTabs,
                         tabOrder,
                         rates,
-                        onCurrency = { picked -> currency = picked; saveCurrency(context, picked); if (picked !in enabled) setEnabled(enabled + picked) },
+                        onCurrency = { picked -> currency = picked; saveCurrency(context, picked) },
                         onTheme = { themeMode = it; saveTheme(context, it) },
-                        onEnabled = setEnabled,
                         onDashboard = { dashboard = it; saveDashboard(context, it) },
                         onHiddenTabs = { hiddenTabs = it; saveHiddenTabs(context, it) },
                         onTabOrder = { tabOrder = it; saveTabOrder(context, it) },

@@ -142,6 +142,22 @@ Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only, plus the web favico
 - Not done: web security headers and a CSP (they need a nonce setup in the server renderer and a hosting decision), `FLAG_SECURE` (it would block your own screenshots), minification (a renamed APK reads worse to scanners).
 - Not built here: Android compiles only in CI. Run **Build Debug** on main. Check on a phone: the icon on the launcher, the Home ring at 0%, 50% and 100%, the arrows in Settings, the project editor, the new-category dialog in light and dark, TalkBack on the arrows.
 
+## Android: project saved amount, four currencies, icon (after 0.2.0, not released)
+
+Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only, plus the web favicon.
+
+- Projects: `Project.saved` (default 0, key `saved` in the project JSON, backup version 5; older saves and backups load with 0). Typed in the project editor or by a tap on
+  Saved on the project screen (`SavedDialog`). It is not a payment: balance due stays price minus recorded payments. The project screen draws `ProjectRings` (price, saved,
+  paid, nested) and `ProjectTotals`. The web project already had a saved amount; the rings are not on the web.
+- Currencies: every menu and picker offers `OFFERED_CURRENCIES` = RUB, BYN, USD, EUR. The Needed currencies setting is gone (with `loadEnabledCurrencies`, `seedCurrencies`, `Currency.nameRes()`,
+  the `cur_*` strings and the checklist mode of `MenuButton`); the stored key `currencies` is simply no longer read. Rates are fetched for the four, the main currency and every
+  currency in use; Settings keeps a note (`rates_help`) that only currency codes are sent. An amount in KZT, UZS, AZN, AMD, KGS or TJS from an older save is still shown and
+  counted under Total, but cannot be picked.
+- Icon (`ic_launcher_*`, `public/favicon.svg`): the ring starts at 6 o'clock; cyan is the first 85%, orange the last 15% (about 4 to 6 o'clock). It is no longer mirror-symmetric.
+  The PWA home-screen PNG in `public/__grok/` is platform plumbing and was not touched.
+- Not built here: Android compiles only in CI. Run **Build Debug** by hand on main. Check on a phone: the rings with 0, half and full saved, a long price in the middle,
+  the Saved tap target, the currency menus (four rows), the icon on the launcher and in themed (monochrome) mode.
+
 ## Spec 0.3.0 (docs only, nothing built)
 
 `docs/ai/` holds the 0.3.0 spec, strings and phase plan; the owner's decisions are in `docs/ai/DECISIONS.md`. Next: phase P1 (Pages build, PWA essentials).

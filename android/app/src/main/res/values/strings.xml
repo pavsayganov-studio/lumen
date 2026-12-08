@@ -64,6 +64,8 @@
     <string name="clear">Clear</string>
     <string name="paid">Paid</string>
     <string name="balance_due">Balance due</string>
+    <string name="saved">Saved</string>
+    <string name="project_rings_desc">Price %1$s, saved %2$s, paid %3$s</string>
     <string name="plan">Payment schedule</string>
     <string name="payments">Payments</string>
     <string name="pay">Pay</string>
@@ -114,8 +116,7 @@
     <string name="new_income">New income</string>
     <string name="save_income">Save income</string>
     <string name="no_rate_note">Without a rate, not counted: %1$d</string>
-    <string name="currencies">Needed currencies</string>
-    <string name="currencies_help">Tick the currencies you use. They appear in every menu and get exchange rates from Google Finance, at most once a day while the app is open. Only currency codes are sent, never your amounts. The main currency stays ticked.</string>
+    <string name="rates_help">Exchange rates come from Google Finance, at most once a day while the app is open. Only currency codes are sent, never your amounts.</string>
     <string name="rates_updated">Rates updated %1$s</string>
     <string name="rates_never">Rates are not loaded yet. They load when the phone is online.</string>
     <string name="dashboard">Home dashboard</string>
@@ -125,16 +126,6 @@
     <string name="bottom_bar">Bottom bar</string>
     <string name="bottom_bar_help">Home and Settings are always there. Tick the tabs to show and move them with the arrows. The + button always stays.</string>
     <string name="next_currency">Next currency</string>
-    <string name="cur_eur">Euro</string>
-    <string name="cur_usd">US dollar</string>
-    <string name="cur_rub">Russian ruble</string>
-    <string name="cur_byn">Belarusian ruble</string>
-    <string name="cur_kzt">Kazakhstani tenge</string>
-    <string name="cur_uzs">Uzbekistani som</string>
-    <string name="cur_azn">Azerbaijani manat</string>
-    <string name="cur_amd">Armenian dram</string>
-    <string name="cur_kgs">Kyrgyzstani som</string>
-    <string name="cur_tjs">Tajikistani somoni</string>
     <string name="move_up_named">Move %1$s up</string>
     <string name="move_down_named">Move %1$s down</string>
     <string name="project_kind">Type</string>

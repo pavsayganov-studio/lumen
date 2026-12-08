@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Android: a project has a **Saved** amount: money put aside toward the price, typed in the project editor or by tapping Saved on the project screen. The project screen shows price, saved and paid as three nested rings (the price is the full circle) and a Price / Saved / Paid / Balance due grid. Saved is not a payment; the balance due is unchanged. Backup is version 5; older backups still restore.
+- Android: every currency menu and picker offers only RUB, BYN, USD and EUR. The Needed currencies setting is removed; amounts already saved in other currencies still show and are counted under Total.
+- Icon (Android and the web favicon): the orange segment is the last 15% of the ring, about 4 to 6 o'clock, like the redline of a gauge. The icon is no longer mirror-symmetric.
 - Android: the app icon is symmetric: even ring, equal gaps, the orange segment and the spark exactly centred. The Home ring has a track and fill of one width, starts at the top and is lit top to bottom. The web favicon matches.
 - Android: Settings, Bottom bar: Home first and Settings last stay; Projects and Assets can be switched off and moved up or down. The + button is always on the section screens.
 - Android: one look for forms and dialogs. Every editor page has the same frame and spacing; dialogs are rounded like cards with a filled Save (red for a deletion). New category shows its color and a length counter. A project's type and currency are drop-downs, like everywhere else.

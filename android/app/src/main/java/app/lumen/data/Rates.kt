@@ -47,9 +47,6 @@ fun List<Priced>.convertedTo(target: Currency, rates: Rates): Converted {
     return Converted(total, missing)
 }
 
-/** What the first launch of this version enables: the main currency and every currency already in use. */
-fun seedCurrencies(main: Currency, used: Collection<Currency>): Set<Currency> = used.toSet() + main
-
 internal fun ratesToJson(rates: Rates): JSONObject = JSONObject()
     .put("updated", rates.updated)
     .put("perUsd", JSONObject().also { o -> rates.perUsd.forEach { (currency, value) -> o.put(currency.name, value) } })

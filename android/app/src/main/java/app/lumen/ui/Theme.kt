@@ -83,10 +83,13 @@ internal fun LumenTheme(dark: Boolean, currency: Currency, categories: List<Cate
     }
 }
 
+/** The orange of saving: the Savings category and the saved ring of a project. */
+internal val SavingsColor = Color(0xFFFF8A3D)
+
 @Composable
 internal fun categoryColor(category: String): Color = when (category) {
     "Housing" -> Color(0xFF2EE6C7)
-    "Savings" -> Color(0xFFFF8A3D)
+    "Savings" -> SavingsColor
     "Transportation" -> Color(0xFF4C8DFF)
     "Food & Drink" -> Color(0xFFE15CF0)
     "Entertainment" -> Color(0xFFF6C445)

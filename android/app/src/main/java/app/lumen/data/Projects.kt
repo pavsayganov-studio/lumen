@@ -29,6 +29,8 @@ data class Project(
     /** Target date, yyyy-MM-dd. */
     val deadline: String? = null,
     val plan: List<PlanItem> = emptyList(),
+    /** Money already put aside for the price, typed in by hand, in [currency]. It is not a payment: it never changes the balance. */
+    val saved: Double = 0.0,
 )
 
 enum class RowState { Paid, Due, Upcoming }
@@ -42,6 +44,9 @@ fun Project.paid(expenses: List<Expense>): Double = payments(expenses).total()
 fun Project.balance(expenses: List<Expense>): Double = (price - paid(expenses)).coerceAtLeast(0.0)
 
 fun Project.progress(expenses: List<Expense>): Double = if (price > 0) (paid(expenses) / price).coerceIn(0.0, 1.0) else 0.0
+
+/** The share of the price that is saved, 0 to 1. */
+fun Project.savedShare(): Double = if (price > 0) (saved / price).coerceIn(0.0, 1.0) else 0.0
 
 private fun Project.settled(expenses: List<Expense>): Set<String> = payments(expenses).mapNotNull { it.planRef }.toSet()
 

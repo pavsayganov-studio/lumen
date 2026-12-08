@@ -23,6 +23,9 @@ enum class Currency(val symbol: String, val before: Boolean, val group: Char, va
     TJS("SM", false, '\u00A0', ','),
 }
 
+/** What every menu and picker offers, in this order. The other currencies stay in [Currency] so older saves still read, but are not offered. */
+val OFFERED_CURRENCIES = listOf(Currency.RUB, Currency.BYN, Currency.USD, Currency.EUR)
+
 /** Currency for a first launch: Belarusian language or region is BYN, Russian is RUB, English is USD, anything else EUR. */
 fun currencyFor(locale: Locale): Currency = when {
     locale.country == "BY" || locale.language == "be" -> Currency.BYN

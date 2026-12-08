@@ -264,14 +264,12 @@ internal fun SettingsScreen(
     currency: Currency,
     theme: ThemeMode,
     ledger: Ledger,
-    enabled: Set<Currency>,
     dashboard: DashboardMode,
     hiddenTabs: Set<Tab>,
     tabOrder: List<Tab>,
     rates: Rates,
     onCurrency: (Currency) -> Unit,
     onTheme: (ThemeMode) -> Unit,
-    onEnabled: (Set<Currency>) -> Unit,
     onDashboard: (DashboardMode) -> Unit,
     onHiddenTabs: (Set<Tab>) -> Unit,
     onTabOrder: (List<Tab>) -> Unit,
@@ -294,23 +292,7 @@ internal fun SettingsScreen(
         Heading(stringResource(R.string.currency), 18.sp, Modifier.padding(top = 20.dp))
         Text(stringResource(R.string.currency_help), color = palette.muted, fontSize = 13.sp)
         CurrencyPicker(currency, onCurrency, Modifier.padding(top = 10.dp), wide = true)
-        Heading(stringResource(R.string.currencies), 18.sp, Modifier.padding(top = 20.dp))
-        Text(stringResource(R.string.currencies_help), color = palette.muted, fontSize = 13.sp)
-        val currencyNames = Currency.entries.associateWith { stringResource(it.nameRes()) }
-        MenuButton(
-            Currency.entries.filter { it in enabled }.joinToString(", ") { it.name },
-            Currency.entries,
-            { currencyNames.getValue(it) },
-            { it in enabled },
-            stringResource(R.string.currencies),
-            { c -> onEnabled(if (c in enabled) enabled - c else enabled + c) },
-            Modifier.padding(top = 10.dp),
-            wide = true,
-            checklist = true,
-            // The main currency stays ticked: it is where new expenses start.
-            locked = { it == currency },
-            note = { it.name },
-        )
+        Text(stringResource(R.string.rates_help), color = palette.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
         Text(
             if (rates.updated > 0) stringResource(R.string.rates_updated, shortDate(rates.updatedOn.toString())) else stringResource(R.string.rates_never),
             color = palette.muted,

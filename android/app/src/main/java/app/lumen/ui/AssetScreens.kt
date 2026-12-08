@@ -40,7 +40,7 @@ import java.time.LocalDate
 
 /**
  * The Assets tab: the total of every account in the chosen currency, with the date it is as of, then the bank accounts the person typed in.
- * Tapping the total moves to the next ticked currency. Accounts are converted at the saved [rates]; one with no rate yet is listed beside the total.
+ * Tapping the total moves to the next offered currency. Accounts are converted at the saved [rates]; one with no rate yet is listed beside the total.
  */
 @Composable
 internal fun AssetsScreen(

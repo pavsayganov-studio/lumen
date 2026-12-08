@@ -15,7 +15,6 @@ private const val KEY_THEME = "theme"
 private const val KEY_CATEGORIES = "categories"
 private const val KEY_ASSETS = "assets"
 private const val KEY_INCOME = "income"
-private const val KEY_CURRENCIES = "currencies" // the ticked currencies, ISO codes joined with commas
 private const val KEY_DASHBOARD = "dashboard"
 private const val KEY_HIDDEN_TABS = "hidden_tabs" // only the hidden ones, so a tab added later is shown
 private const val KEY_TAB_ORDER = "tab_order" // the movable tabs, in the order of the bar
@@ -73,7 +72,8 @@ internal fun projectsToJson(projects: List<Project>): JSONArray = JSONArray().al
                 .put("price", p.price)
                 .put("currency", p.currency.name)
                 .putOpt("deadline", p.deadline)
-                .put("plan", plan),
+                .put("plan", plan)
+                .put("saved", p.saved),
         )
     }
 }
@@ -92,6 +92,7 @@ internal fun projectsFromJson(array: JSONArray, fallback: Currency): List<Projec
             val r = rows.getJSONObject(j)
             PlanItem(r.getString("id"), r.getString("title"), r.getDouble("amount"), r.getString("date"))
         }.distinctBy { it.id },
+        o.optDouble("saved", 0.0), // older saves have none
     )
 }.distinctBy { it.id }
 
@@ -204,14 +205,6 @@ fun loadTheme(context: Context): ThemeMode =
 
 fun saveTheme(context: Context, mode: ThemeMode) {
     prefs(context).edit().putString(KEY_THEME, mode.name).apply()
-}
-
-/** The currencies ticked in Settings, or null until they were saved once. */
-fun loadEnabledCurrencies(context: Context): Set<Currency>? =
-    prefs(context).getString(KEY_CURRENCIES, null)?.split(',')?.mapNotNull { name -> Currency.entries.firstOrNull { it.name == name } }?.toSet()
-
-fun saveEnabledCurrencies(context: Context, currencies: Set<Currency>) {
-    prefs(context).edit().putString(KEY_CURRENCIES, Currency.entries.filter { it in currencies }.joinToString(",") { it.name }).apply()
 }
 
 fun loadDashboard(context: Context): DashboardMode =

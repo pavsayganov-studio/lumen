@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lumen mark: a budget ring with a cyan arc, an orange saving segment and a spark of light, mirror-symmetric about the vertical axis
-     (arc ends at 141 and 39 degrees, the segment centred at the bottom, equal gaps), the spark at the exact centre (54,54).
-     Everything sits inside the 66dp safe zone of the 108dp adaptive canvas. -->
+<!-- Lumen mark: a budget ring that starts at 6 o'clock and runs clockwise. The cyan arc is the first 85% of it, the orange segment the last 15%
+     (about 4 to 6 o'clock, the redline of a gauge), a small equal gap at each junction; the spark at the exact centre (54,54).
+     Arc ends, in degrees clockwise from 3 o'clock: cyan 100.5 to 25.5, orange 46.5 to 79.5. Everything sits inside the 66dp safe zone of the 108dp adaptive canvas. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -25,7 +25,7 @@
         android:strokeColor="#333AD7FF"
         android:strokeWidth="7" />
     <path
-        android:pathData="M35.35,69.1 A24,24 0 1 1 72.65,69.1"
+        android:pathData="M49.63,77.60 A24,24 0 1 1 75.66,64.33"
         android:strokeWidth="7"
         android:strokeLineCap="round">
         <aapt:attr name="android:strokeColor">
@@ -41,7 +41,7 @@
         </aapt:attr>
     </path>
     <path
-        android:pathData="M64.14,75.75 A24,24 0 0 1 43.86,75.75"
+        android:pathData="M70.52,71.41 A24,24 0 0 1 58.37,77.60"
         android:strokeColor="#FFFF8A3D"
         android:strokeWidth="7"
         android:strokeLineCap="round" />

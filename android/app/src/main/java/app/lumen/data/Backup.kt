@@ -7,7 +7,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 private const val FORMAT = "lumen-backup"
-private const val VERSION = 4 // 4: income. 3: assets, deleted and renamed categories. 2: currency per expense and project, custom categories. Older files still load.
+private const val VERSION = 5 // 5: saved per project. 4: income. 3: assets, deleted and renamed categories. 2: currency per expense and project, custom categories. Older files still load.
 
 /** Everything the person entered. Currency, theme and language belong to the phone and are not part of a backup. */
 class Ledger(
@@ -51,7 +51,7 @@ fun decodeBackup(text: String, fallback: Currency): Ledger? = runCatching {
 private fun Ledger.isSound(): Boolean =
     budget.isFinite() && budget >= 0 &&
         expenses.all { it.amount.isFinite() } && income.all { it.amount.isFinite() } && assets.all { it.amount.isFinite() } &&
-        projects.all { p -> p.price.isFinite() && p.plan.all { it.amount.isFinite() } }
+        projects.all { p -> p.price.isFinite() && p.saved.isFinite() && p.plan.all { it.amount.isFinite() } }
 
 fun writeBackup(context: Context, uri: Uri, ledger: Ledger, today: LocalDate): Boolean = runCatching {
     context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(encodeBackup(ledger, today).toByteArray()) }

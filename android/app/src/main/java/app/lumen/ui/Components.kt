@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -31,6 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,20 +50,6 @@ private val glyphCheck = Paint()
 
 /** The official sign, or the ISO code on a phone whose font lacks the glyph (the Kyrgyz som sign is new). */
 internal fun Currency.sign(): String = if (glyphCheck.hasGlyph(symbol)) symbol else name
-
-/** The string with the currency's full name, in the phone's language. */
-internal fun Currency.nameRes(): Int = when (this) {
-    Currency.EUR -> R.string.cur_eur
-    Currency.USD -> R.string.cur_usd
-    Currency.RUB -> R.string.cur_rub
-    Currency.BYN -> R.string.cur_byn
-    Currency.KZT -> R.string.cur_kzt
-    Currency.UZS -> R.string.cur_uzs
-    Currency.AZN -> R.string.cur_azn
-    Currency.AMD -> R.string.cur_amd
-    Currency.KGS -> R.string.cur_kgs
-    Currency.TJS -> R.string.cur_tjs
-}
 
 /** Amount in the currency of the surrounding screen (see [WithCurrency]). */
 @Composable
@@ -129,11 +118,18 @@ internal fun TxRow(
     }
 }
 
+/** A caption over a figure. [dot] puts a small colored dot before the caption: the key of a chart. A tap target is at least 48dp. */
 @Composable
-internal fun Stat(label: String, value: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val tap = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+internal fun Stat(label: String, value: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, dot: Color? = null) {
+    val tap = if (onClick != null) Modifier.heightIn(min = Dimens.touch).clickable(onClick = onClick) else Modifier
     Column(modifier.then(tap), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = palette.muted, fontSize = 13.sp, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (dot != null) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(label, color = palette.muted, fontSize = 13.sp, maxLines = 1)
+        }
         Text(value, color = palette.ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
@@ -212,6 +208,37 @@ internal fun BudgetRing(fraction: Double, amount: String, label: String = string
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Heading(amount, 40.sp)
             Text(label, color = p.muted)
+        }
+    }
+}
+
+/**
+ * Three rings, one inside the other, on the scale of the price (the full circle): the price outside, what is saved in the middle, what is paid
+ * inside. Both fractions are 0 to 1; the price sits in the middle.
+ */
+@Composable
+internal fun ProjectRings(savedShare: Double, paidShare: Double, price: String, description: String) {
+    val p = palette
+    Box(Modifier.fillMaxWidth().height(260.dp).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(260.dp)) {
+            val stroke = 14.dp.toPx()
+            val step = stroke + 8.dp.toPx()
+            fun ring(level: Int, fraction: Double, color: Color) {
+                val inset = stroke / 2 + level * step
+                val topLeft = Offset(inset, inset)
+                val arc = Size(size.width - inset * 2, size.height - inset * 2)
+                drawArc(color.copy(alpha = 0.2f), 0f, 360f, false, topLeft, arc, style = Stroke(stroke))
+                if (fraction > 0) {
+                    drawArc(color, -90f, 360f * fraction.coerceIn(0.0, 1.0).toFloat(), false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
+                }
+            }
+            ring(0, 1.0, p.ink.copy(alpha = 0.5f))
+            ring(1, savedShare, SavingsColor)
+            ring(2, paidShare, p.accent)
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Heading(price, 22.sp)
+            Text(stringResource(R.string.price), color = p.muted, fontSize = 13.sp)
         }
     }
 }
