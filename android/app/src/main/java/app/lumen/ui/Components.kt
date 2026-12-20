@@ -42,14 +42,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lumen.R
 import app.lumen.data.Currency
+import app.lumen.data.displaySign
 import app.lumen.data.formatMoney
 import kotlin.math.cos
 import kotlin.math.sin
 
 private val glyphCheck = Paint()
+private val signs = Currency.entries.associateWith { it.displaySign(glyphCheck::hasGlyph) }
 
-/** The official sign, or the ISO code on a phone whose font lacks the glyph (the Kyrgyz som sign is new). */
-internal fun Currency.sign(): String = if (glyphCheck.hasGlyph(symbol)) symbol else name
+/** The official sign, or the ISO code on a phone whose font lacks a glyph of it (the Kyrgyz som sign is new). Checked per character, see [displaySign]. */
+internal fun Currency.sign(): String = signs.getValue(this)
 
 /** Amount in the currency of the surrounding screen (see [WithCurrency]). */
 @Composable

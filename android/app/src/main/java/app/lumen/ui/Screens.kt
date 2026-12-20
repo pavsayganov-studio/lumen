@@ -405,7 +405,7 @@ internal fun AddScreen(
                     Choice(stringResource(R.string.income), asIncome, Modifier.weight(1f)) { isIncome = true }
                 }
             }
-            AmountField(amount, { amount = it }, currency, currencies) { currency = it }
+            AmountField(amount, { amount = it }, currency, currencies, amountError(amount, currency, AmountRule.Positive)) { currency = it }
             Spacer(Modifier.height(8.dp))
             Field(comment, stringResource(R.string.comment), { comment = it })
             Spacer(Modifier.height(12.dp))
@@ -432,7 +432,7 @@ internal fun AddScreen(
                 )
                 Spacer(Modifier.height(12.dp))
             }
-            val value = parseAmount(amount)?.takeIf { it > 0 }
+            val value = parseAmount(amount, currency)?.takeIf { it > 0 }
             val chosen = category
             Button(
                 onClick = {
@@ -505,7 +505,7 @@ private fun NewCategoryDialog(categories: List<Category>, taken: List<String>, o
 internal fun BudgetScreen(current: Double, onClose: () -> Unit, onSave: (Double) -> Unit) {
     var text by rememberSaveable { mutableStateOf(if (current > 0) plainAmount(current) else "") }
     FormScreen(stringResource(R.string.monthly_budget), onClose) {
-        Field(text, stringResource(R.string.budget), { text = it }, KeyboardType.Decimal)
+        Field(text, stringResource(R.string.budget), { text = it }, KeyboardType.Decimal, error = amountError(text, null, AmountRule.Positive))
         Button(
             onClick = {
                 val value = parseAmount(text)

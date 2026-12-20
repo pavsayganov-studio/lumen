@@ -158,6 +158,16 @@ Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only, plus the web favico
 - Not built here: Android compiles only in CI. Run **Build Debug** by hand on main. Check on a phone: the rings with 0, half and full saved, a long price in the middle,
   the Saved tap target, the currency menus (four rows), the icon on the launcher and in themed (monochrome) mode.
 
+## Money input and currency signs (after 0.2.0, not released)
+
+One parser per platform, one case table: `parseAmount` in `src/lib/money-input.ts` and `parseMoney` in `Money.kt` run the same cases (`src/lib/money-input.test.ts`, `android/app/src/test/java/app/lumen/data/MoneyTest.kt`). Change both together.
+
+Rules: optional minus (- or U+2212); one currency sign or ISO code before or after; spaces (U+0020, U+00A0, U+2009, U+202F) only as 3-digit grouping; `.` or `,` as the decimal mark when the other is the grouping mark, or when it occurs once and is not followed by exactly three digits. A lone separator followed by exactly three digits (`1,234`) is grouping only when it is the selected currency's grouping mark (USD `,`, EUR `.`); with no currency it is refused as ambiguous; for a currency that groups with a space it is a decimal mark and the third decimal is refused. At most two decimals (`MONEY_DIGITS`) and 12 whole digits. A typed sign for another currency is refused where the screen knows the currency (Add, Assets, web forms); the Android budget and project dialogs do not pass one yet.
+
+Android `Currency.sign()` asks the font about one character at a time (`displaySign`); `Paint.hasGlyph` on a whole abbreviation such as Br is unreliable. `currencyLabelText` never writes the ISO code twice. `plainAmount` rounds to two decimals and never prints an exponent, so an edit field always reads back.
+
+Not changed: storage (amounts are still `Double` / `number`), the offered currencies (RUB, BYN, USD, EUR), the web currency model. Not verified here: the Android build and `MoneyTest` under Gradle (Kotlin sources were compiled and run with kotlinc 2.4.21 and a JUnit stub only). After applying, run the Android APK workflow on main, then `./gradlew testDebugUnitTest`.
+
 ## Spec 0.3.0 (docs only, nothing built)
 
 `docs/ai/` holds the 0.3.0 spec, strings and phase plan; the owner's decisions are in `docs/ai/DECISIONS.md`. Next: phase P1 (Pages build, PWA essentials).

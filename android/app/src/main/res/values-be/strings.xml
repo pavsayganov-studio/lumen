@@ -16,6 +16,13 @@
     <string name="add_first_hint">Усё застаецца на гэтым тэлефоне.</string>
     <string name="new_expense">Новы расход</string>
     <string name="amount">Сума</string>
+    <string name="amount_invalid">Няправільная сума. Прыклад: 1234,56</string>
+    <string name="amount_ambiguous">Неадназначныя падзельнікі. Увядзіце суму як 1234,56</string>
+    <string name="amount_precision">Знакаў пасля коскі: не больш за %1$d</string>
+    <string name="amount_large">Сума занадта вялікая</string>
+    <string name="amount_currency">Знак валюты не супадае з абранай валютай</string>
+    <string name="amount_positive">Увядзіце суму больш за нуль</string>
+    <string name="amount_negative">Сума не можа быць адмоўнай</string>
     <string name="name">Назва</string>
     <string name="save_expense">Захаваць расход</string>
     <string name="monthly_budget">Бюджэт на месяц</string>

@@ -16,6 +16,13 @@
     <string name="add_first_hint">Everything stays on this phone.</string>
     <string name="new_expense">New expense</string>
     <string name="amount">Amount</string>
+    <string name="amount_invalid">Not a valid amount. Example: 1234.56</string>
+    <string name="amount_ambiguous">Unclear separators. Type the amount as 1234.56</string>
+    <string name="amount_precision">Decimal places: at most %1$d</string>
+    <string name="amount_large">The amount is too large</string>
+    <string name="amount_currency">The currency sign does not match the selected currency</string>
+    <string name="amount_positive">Enter an amount greater than zero</string>
+    <string name="amount_negative">The amount cannot be negative</string>
     <string name="name">Name</string>
     <string name="save_expense">Save expense</string>
     <string name="monthly_budget">Monthly budget</string>

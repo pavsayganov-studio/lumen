@@ -61,6 +61,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lumen.R
 import app.lumen.data.Currency
+import app.lumen.data.MONEY_DIGITS
+import app.lumen.data.MoneyError
+import app.lumen.data.MoneyParse
+import app.lumen.data.currencyLabelText
+import app.lumen.data.parseMoney
 import app.lumen.data.OFFERED_CURRENCIES
 import app.lumen.data.Period
 import java.time.Instant
@@ -84,17 +89,52 @@ internal fun monthTitle(month: YearMonth): String {
 
 /** A single-line text field in the app's colors. */
 @Composable
-internal fun Field(value: String, label: String, onChange: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text, modifier: Modifier = Modifier) {
+internal fun Field(
+    value: String,
+    label: String,
+    onChange: (String) -> Unit,
+    keyboard: KeyboardType = KeyboardType.Text,
+    modifier: Modifier = Modifier,
+    /** Shown under the field in the error color; null while the text is fine. */
+    error: String? = null,
+) {
     OutlinedTextField(
         value,
         onChange,
         label = { Text(label) },
         singleLine = true,
+        isError = error != null,
+        supportingText = error?.let { message -> { Text(message) } },
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         colors = fieldColors(),
         modifier = modifier.fillMaxWidth(),
     )
 }
+
+/** What an amount field accepts besides a well-formed number. */
+internal enum class AmountRule { Any, NotNegative, Positive }
+
+/**
+ * The message for the text of an amount field, or null while it is empty or fine. [currency], when the screen knows it,
+ * also catches a typed sign for another currency.
+ */
+@Composable
+internal fun amountError(text: String, currency: Currency?, rule: AmountRule = AmountRule.Any): String? =
+    when (val result = parseMoney(text, currency)) {
+        is MoneyParse.Rejected -> when (result.error) {
+            MoneyError.Empty -> null
+            MoneyError.Invalid -> stringResource(R.string.amount_invalid)
+            MoneyError.Ambiguous -> stringResource(R.string.amount_ambiguous)
+            MoneyError.Precision -> stringResource(R.string.amount_precision, MONEY_DIGITS)
+            MoneyError.TooLarge -> stringResource(R.string.amount_large)
+            MoneyError.Currency -> stringResource(R.string.amount_currency)
+        }
+        is MoneyParse.Ok -> when {
+            rule == AmountRule.Positive && result.value <= 0.0 -> stringResource(R.string.amount_positive)
+            rule == AmountRule.NotNegative && result.value < 0.0 -> stringResource(R.string.amount_negative)
+            else -> null
+        }
+    }
 
 /** The frame of every editor page: Close, the 28sp title and the fields, one [Dimens.gap] apart. */
 @Composable
@@ -323,7 +363,7 @@ internal fun <T> MenuButton(
     }
 }
 
-internal fun currencyLabel(currency: Currency): String = currency.sign() + "  " + currency.name
+internal fun currencyLabel(currency: Currency): String = currencyLabelText(currency.sign(), currency.name)
 
 /** Total (every currency, listed side by side, never added) first, then each offered currency. The ISO code only, never a sign. */
 @Composable
@@ -358,12 +398,21 @@ internal fun CurrencyPicker(
 
 /** An amount with its currency, one of [options], in a small, narrow drop-down at the right edge of the field. */
 @Composable
-internal fun AmountField(amount: String, onAmount: (String) -> Unit, currency: Currency, options: List<Currency>, onCurrency: (Currency) -> Unit) {
+internal fun AmountField(
+    amount: String,
+    onAmount: (String) -> Unit,
+    currency: Currency,
+    options: List<Currency>,
+    error: String? = null,
+    onCurrency: (Currency) -> Unit,
+) {
     OutlinedTextField(
         amount,
         onAmount,
         label = { Text(stringResource(R.string.amount)) },
         singleLine = true,
+        isError = error != null,
+        supportingText = error?.let { message -> { Text(message) } },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         trailingIcon = { CurrencyPicker(currency, onCurrency, Modifier.padding(end = 8.dp), compact = true, options = options) },
         colors = fieldColors(),

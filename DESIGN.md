@@ -80,3 +80,4 @@ top (12 o'clock) and is lit from top to bottom.
 - Custom category colors come from a fixed list of six, none equal to a built-in category color; the person picks a name, not a color.
 - Amounts of different currencies are never merged into one figure: each gets its own line, in the same size and weight.
 - Drop-downs replace chips for the main currency and the theme; icon-only actions (`IconAction`) have a description that names the item.
+- An amount that cannot be read is shown under its field in the error color (`Field`, `AmountField` take `error`); Save stays disabled. On the web the same reason appears as a toast.

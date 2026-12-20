@@ -250,7 +250,7 @@ private fun PayDialog(planned: Double?, onConfirm: (Double) -> Unit, onDismiss: 
         stringResource(R.string.save),
         { parseAmount(amount)?.takeIf { it > 0 }?.let(onConfirm) },
         onDismiss,
-    ) { Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal) }
+    ) { Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal, error = amountError(amount, null, AmountRule.Positive)) }
 }
 
 /** What is put aside for the project so far, as one total; empty means nothing. */
@@ -260,9 +260,9 @@ private fun SavedDialog(current: Double, onConfirm: (Double) -> Unit, onDismiss:
     FormDialog(
         stringResource(R.string.saved),
         stringResource(R.string.save),
-        { (if (amount.isBlank()) 0.0 else parseAmount(amount))?.let(onConfirm) },
+        { (if (amount.isBlank()) 0.0 else parseAmount(amount)?.takeIf { it >= 0 })?.let(onConfirm) },
         onDismiss,
-    ) { Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal) }
+    ) { Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal, error = amountError(amount, null, AmountRule.NotNegative)) }
 }
 
 @Composable
@@ -280,7 +280,7 @@ private fun CostDialog(onConfirm: (String, Double, LocalDate) -> Unit, onDismiss
         onDismiss,
     ) {
         Field(title, stringResource(R.string.name), { title = it })
-        Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal)
+        Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal, error = amountError(amount, null, AmountRule.Positive))
         DateField(stringResource(R.string.date), date, { date = it ?: date })
     }
 }
@@ -311,15 +311,15 @@ internal fun ProjectEditor(initial: Project?, startCurrency: Currency, currencie
     var deadline by rememberSaveable { mutableStateOf(initial?.deadline) }
     val value = parseAmount(price)
     val savedValue = if (saved.isBlank()) 0.0 else parseAmount(saved)
-    val valid = value != null && value > 0 && name.isNotBlank() && savedValue != null
+    val valid = value != null && value > 0 && name.isNotBlank() && savedValue != null && savedValue >= 0
     val kinds = ProjectKind.entries.associateWith { kindName(it) }
     FormScreen(stringResource(if (initial == null) R.string.new_project else R.string.edit_project), onClose) {
         Field(name, stringResource(R.string.name), { name = it })
         // The kind and the currency are drop-downs with a small title, like the date: one look for every choice.
         val kindTitle = stringResource(R.string.project_kind)
         MenuButton(kinds.getValue(kind), ProjectKind.entries, { kinds.getValue(it) }, { it == kind }, kindTitle, { kind = it }, wide = true, title = kindTitle)
-        Field(price, stringResource(R.string.price), { price = it }, KeyboardType.Decimal)
-        Field(saved, stringResource(R.string.saved), { saved = it }, KeyboardType.Decimal)
+        Field(price, stringResource(R.string.price), { price = it }, KeyboardType.Decimal, error = amountError(price, null, AmountRule.Positive))
+        Field(saved, stringResource(R.string.saved), { saved = it }, KeyboardType.Decimal, error = amountError(saved, null, AmountRule.NotNegative))
         // The payments are made in this currency, so it is chosen once, when the project is created.
         if (initial == null) {
             val currencyTitle = stringResource(R.string.project_currency)

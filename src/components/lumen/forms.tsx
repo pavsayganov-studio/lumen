@@ -18,18 +18,27 @@ import {
   type TxKind,
 } from "@/lib/finance";
 import { accountTitle, catLabel, monthLabel, monthShortLabel, useI18n } from "@/lib/i18n";
+import { MONEY_ERROR_KEY, amountInput, parseAmount } from "@/lib/money-input";
 import { useFinance, type LocaleMode, type ThemeMode } from "@/lib/store";
 import { ScreenHeader } from "@/components/lumen/screens";
 import { TxnList } from "@/components/lumen/lists";
 import type { TxDraft } from "@/components/lumen/nav";
 
-export function parseMoney(raw: string) {
-  let s = raw.replace(/[^\d.,-]/g, "");
-  if (!s) return Number.NaN;
-  if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "").replace(",", ".");
-  else if (s.includes(",")) s = s.replace(",", ".");
-  const n = Number(s);
-  return Number.isFinite(n) ? n : Number.NaN;
+/**
+ * The amount typed in a field, in the active currency, or null after telling the person why it is not one.
+ * `negative` allows a minus; `quiet` says nothing for an empty field.
+ */
+export function readAmount(raw: string, t: (key: string) => string, options: { negative?: boolean; quiet?: boolean } = {}): number | null {
+  const result = parseAmount(raw, { currency: useFinance.getState().currency });
+  if (!result.ok) {
+    if (result.error !== "empty" || !options.quiet) toast(t(MONEY_ERROR_KEY[result.error]));
+    return null;
+  }
+  if (result.value < 0 && !options.negative) {
+    toast(t("amountNegative"));
+    return null;
+  }
+  return result.value;
 }
 
 export function MonthPicker({ month, onClose }: { month: string; onClose: () => void }) {
@@ -94,11 +103,11 @@ export function BudgetScreen({ onClose }: { onClose: () => void }) {
           id="budget-total"
           className="field mt-2 text-2xl font-semibold"
           inputMode="decimal"
-          defaultValue={String(budget).replace(".", ",")}
+          defaultValue={amountInput(budget)}
           key={month + budget}
           onBlur={(e) => {
-            const n = parseMoney(e.target.value);
-            if (Number.isFinite(n)) setBudget(month, n);
+            const n = readAmount(e.target.value, t, { quiet: true });
+            if (n !== null) setBudget(month, n);
           }}
         />
         <p className={`mt-3 text-sm ${available < 0 ? "text-danger" : "text-muted"}`}>
@@ -113,12 +122,12 @@ export function BudgetScreen({ onClose }: { onClose: () => void }) {
               <input
                 className="field w-28 py-2 text-right"
                 inputMode="decimal"
-                defaultValue={String(allocation[c.id] ?? 0).replace(".", ",")}
+                defaultValue={amountInput(allocation[c.id] ?? 0)}
                 key={`${month}-${c.id}-${allocation[c.id] ?? 0}`}
                 aria-label={t("allocationFor", { name: catLabel(locale, c.id) })}
                 onBlur={(e) => {
-                  const n = parseMoney(e.target.value);
-                  if (Number.isFinite(n)) setAllocation(month, c.id, n);
+                  const n = readAmount(e.target.value, t, { quiet: true });
+                  if (n !== null) setAllocation(month, c.id, n);
                 }}
               />
             </label>
@@ -374,7 +383,7 @@ export function TransactionEditor({
   const remove = useFinance((s) => s.deleteTransaction);
   const { t, locale } = useI18n();
   const [kind, setKind] = useState<TxKind>(base?.kind ?? "expense");
-  const [amount, setAmount] = useState(base?.amount ? String(base.amount).replace(".", ",") : "");
+  const [amount, setAmount] = useState(base?.amount ? amountInput(base.amount) : "");
   const [title, setTitle] = useState(base?.title ?? "");
   // "" means no category: income, or money moved between two of your own accounts.
   const [categoryId, setCategoryId] = useState<CategoryId | "">(base ? base.categoryId ?? "" : "food");
@@ -399,8 +408,9 @@ export function TransactionEditor({
   };
 
   const save = () => {
-    const value = parseMoney(amount);
-    if (!Number.isFinite(value) || value <= 0) {
+    const value = readAmount(amount, t);
+    if (value === null) return;
+    if (value <= 0) {
       toast(t("enterAmount"));
       return;
     }
@@ -655,11 +665,12 @@ export function AddAccountScreen({ onClose }: { onClose: () => void }) {
             type="button"
             className="text-sm font-semibold text-good"
             onClick={() => {
-              const n = parseMoney(balance);
-              if (!name.trim() || !Number.isFinite(n)) {
+              if (!name.trim()) {
                 toast(t("nameBalance"));
                 return;
               }
+              const n = readAmount(balance, t, { negative: true });
+              if (n === null) return;
               add({ name: name.trim(), kind, color, balance: n });
               onClose();
             }}

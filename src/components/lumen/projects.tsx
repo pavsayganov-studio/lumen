@@ -17,7 +17,8 @@ import {
 import { fullDate, useI18n } from "@/lib/i18n";
 import { useFinance } from "@/lib/store";
 import { ScreenHeader } from "@/components/lumen/screens";
-import { parseMoney } from "@/components/lumen/forms";
+import { readAmount } from "@/components/lumen/forms";
+import { amountInput, parseAmount } from "@/lib/money-input";
 import { TxnList } from "@/components/lumen/lists";
 import type { Go } from "@/components/lumen/nav";
 
@@ -281,10 +282,10 @@ export function ProjectEditor({ id, onClose }: { id?: string; onClose: () => voi
     monthlySave: num(monthlySave),
     installment,
     downPayment: num(down),
-    months: Math.max(1, Math.round(num(months) || 1)),
-    apr: num(apr),
+    months: Math.max(1, Math.round(count(months) || 1)),
+    apr: count(apr),
     start,
-    paidBefore: Math.round(num(paidBefore)),
+    paidBefore: Math.round(count(paidBefore)),
     deadline: !installment && deadline ? deadline : undefined,
     notes: notes.trim() || undefined,
     items,
@@ -295,6 +296,10 @@ export function ProjectEditor({ id, onClose }: { id?: string; onClose: () => voi
     if (!name.trim()) {
       toast(t("addName"));
       return;
+    }
+    // A typed amount that cannot be read is refused, never saved as zero.
+    for (const raw of [target, saved, monthlySave, installment ? down : "", ...costs.map((c) => c.amount)]) {
+      if (raw.trim() && readAmount(raw, t) === null) return;
     }
     if (!(draft.target > 0)) {
       toast(t("needPrice"));
@@ -437,11 +442,16 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
   );
 }
 
-function money(n: number) {
-  return String(n).replace(".", ",");
+const money = amountInput;
+
+/** A money field for the live preview: what it says, or 0 while it is empty or not an amount (saving refuses that). */
+function num(raw: string) {
+  const result = parseAmount(raw, { currency: useFinance.getState().currency });
+  return result.ok ? Math.max(0, result.value) : 0;
 }
 
-function num(raw: string) {
-  const n = parseMoney(raw);
+/** A plain count or rate (months, interest, payments already made), written with a point or a comma. */
+function count(raw: string) {
+  const n = Number(raw.trim().replace(",", "."));
   return Number.isFinite(n) ? Math.max(0, n) : 0;
 }

@@ -40,7 +40,11 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   Web `defaultCurrency` (`finance.ts`), Android `currencyFor` (`Money.kt`). Saved once, so it never shifts when the language changes.
 - Android currencies (`Currency` in `Money.kt`, the one table): EUR, USD, RUB, BYN, KZT ₸, UZS soʻm, AZN ₼, AMD ֏, KGS ⃀ (U+20C0), TJS SM.
   Uzbekistan has no official sign (the sum is written soʻm); Tajikistan uses the abbreviation SM. A sign the phone's font cannot draw is
-  shown as the ISO code instead (`Currency.sign()`, `Components.kt`). The web still has the first four only.
+  shown as the ISO code instead (`Currency.sign()`, `Components.kt`; the font is asked per character, `displaySign` in `Money.kt`, and the ISO
+  code is never written twice). The web still has the first four only.
+- Typed amounts go through one strict parser per platform (`parseAmount`, `money-input.ts`; `parseMoney`, `Money.kt`) with one shared case table.
+  Never read an amount with a regex that drops characters, never round away a third decimal, never take a sign for another currency as the
+  selected one. Edit fields are filled with `amountInput` (web) or `plainAmount` (Android): two decimals at most, no exponent.
 - Android amounts carry their own currency: `Expense.currency`, and `Project.currency`, chosen when the project is created (its payments use it).
   Saved amounts are never converted. Budget-mode Total lists each currency side by side. Only display totals use exchange rates (`Rates`,
   `data/Rates.kt`): the Assets total and the Accounting dashboard. Settings holds the main currency: new expenses start in it, the budget is in

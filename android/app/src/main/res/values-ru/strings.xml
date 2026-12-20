@@ -16,6 +16,13 @@
     <string name="add_first_hint">Всё остаётся на этом телефоне.</string>
     <string name="new_expense">Новый расход</string>
     <string name="amount">Сумма</string>
+    <string name="amount_invalid">Неверная сумма. Пример: 1234,56</string>
+    <string name="amount_ambiguous">Неоднозначные разделители. Введите сумму как 1234,56</string>
+    <string name="amount_precision">Знаков после запятой: не больше %1$d</string>
+    <string name="amount_large">Сумма слишком большая</string>
+    <string name="amount_currency">Знак валюты не совпадает с выбранной валютой</string>
+    <string name="amount_positive">Введите сумму больше нуля</string>
+    <string name="amount_negative">Сумма не может быть отрицательной</string>
     <string name="name">Название</string>
     <string name="save_expense">Сохранить расход</string>
     <string name="monthly_budget">Бюджет на месяц</string>

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Money input (Android and web, one rule set): a typed amount is read strictly. Decimal comma or point, spaces, no-break and narrow spaces and valid grouping (`1,234.56`, `1.234,56`, `12 345,67`), a minus (also U+2212), and one currency sign or ISO code are accepted. Anything else is refused with a message under the field in English, Russian and Belarusian: no more `1,234.56` read as 1.23456, no `12abc34` read as 1234, no minus silently dropped, no third decimal rounded away. A lone `1,234` is read by the selected currency's own grouping mark; a typed sign for another currency is refused. Storage is unchanged.
+- Android: a currency sign is checked character by character, so Br, SM and soʻm show as written instead of falling back to BYN, TJS and UZS; the ISO code is never written twice (no more `KGS  KGS`). Edit fields are filled with at most two decimals and never an exponent.
+- Android: project Saved can no longer be negative; an account balance can (a minus used to be dropped).
+- Android: first unit tests (`MoneyTest`, JUnit 4.13.2). CI still only assembles; run `./gradlew testDebugUnitTest` to run them.
+- Web: a project form refuses an unreadable amount instead of saving it as 0.
 - Android: a project has a **Saved** amount: money put aside toward the price, typed in the project editor or by tapping Saved on the project screen. The project screen shows price, saved and paid as three nested rings (the price is the full circle) and a Price / Saved / Paid / Balance due grid. Saved is not a payment; the balance due is unchanged. Backup is version 5; older backups still restore.
 - Android: every currency menu and picker offers only RUB, BYN, USD and EUR. The Needed currencies setting is removed; amounts already saved in other currencies still show and are counted under Total.
 - Icon (Android and the web favicon): the orange segment is the last 15% of the ring, about 4 to 6 o'clock, like the redline of a gauge. The icon is no longer mirror-symmetric.

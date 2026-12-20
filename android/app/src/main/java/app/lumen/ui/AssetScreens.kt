@@ -111,11 +111,11 @@ internal fun AssetEditor(
     var amount by rememberSaveable { mutableStateOf(initial?.let { plainAmount(it.amount) } ?: "") }
     var currency by rememberSaveable { mutableStateOf(initial?.currency ?: startCurrency) }
     var deleting by rememberSaveable { mutableStateOf(false) }
-    val value = parseAmount(amount)
+    val value = parseAmount(amount, currency)
     val valid = value != null && bank.isNotBlank()
     FormScreen(stringResource(R.string.bank_account), onClose) {
         Field(bank, stringResource(R.string.bank_name), { bank = it })
-        AmountField(amount, { amount = it }, currency, currencies) { currency = it }
+        AmountField(amount, { amount = it }, currency, currencies, amountError(amount, currency)) { currency = it }
         Button(
             onClick = { if (value != null && bank.isNotBlank()) onSave(Asset(initial?.id ?: "a${System.currentTimeMillis()}", bank.trim(), value, currency)) },
             enabled = valid,
