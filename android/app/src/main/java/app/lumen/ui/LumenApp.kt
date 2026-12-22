@@ -241,7 +241,7 @@ fun LumenApp() {
                             addedIn(receivedIn)
                         },
                     )
-                    Screen.Budget -> BudgetScreen(budget, back) { value ->
+                    Screen.Budget -> BudgetScreen(budget, currency, back) { value ->
                         budget = value
                         saveBudget(context, value)
                         screen = Screen.Home

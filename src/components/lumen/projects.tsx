@@ -18,7 +18,7 @@ import { fullDate, useI18n } from "@/lib/i18n";
 import { useFinance } from "@/lib/store";
 import { ScreenHeader } from "@/components/lumen/screens";
 import { readAmount } from "@/components/lumen/forms";
-import { amountInput, parseAmount } from "@/lib/money-input";
+import { amountInput, parseAmount, sameAmount } from "@/lib/money-input";
 import { TxnList } from "@/components/lumen/lists";
 import type { Go } from "@/components/lumen/nav";
 
@@ -268,20 +268,21 @@ export function ProjectEditor({ id, onClose }: { id?: string; onClose: () => voi
   const [costs, setCosts] = useState<CostDraft[]>((existing?.items ?? []).map((i) => ({ ...i, amount: money(i.amount) })));
   const [armed, setArmed] = useState(false);
 
+  const was = (costId: string) => existing?.items?.find((i) => i.id === costId)?.amount;
   const items: ProjectItem[] = costs
-    .filter((c) => c.title.trim() && num(c.amount) > 0)
-    .map((c) => ({ id: c.id, title: c.title.trim(), amount: num(c.amount), date: c.date || todayISO() }));
+    .filter((c) => c.title.trim() && num(c.amount, was(c.id)) > 0)
+    .map((c) => ({ id: c.id, title: c.title.trim(), amount: num(c.amount, was(c.id)), date: c.date || todayISO() }));
   const itemsTotal = items.reduce((s, i) => s + i.amount, 0);
 
   const draft: Project = {
     id: existing?.id ?? "draft",
     name: name.trim() || t("newGoal"),
     kind,
-    target: num(target) || itemsTotal,
-    saved: num(saved),
-    monthlySave: num(monthlySave),
+    target: num(target, existing?.target) || itemsTotal,
+    saved: num(saved, existing?.saved),
+    monthlySave: num(monthlySave, existing?.monthlySave),
     installment,
-    downPayment: num(down),
+    downPayment: num(down, existing?.downPayment),
     months: Math.max(1, Math.round(count(months) || 1)),
     apr: count(apr),
     start,
@@ -298,8 +299,15 @@ export function ProjectEditor({ id, onClose }: { id?: string; onClose: () => voi
       return;
     }
     // A typed amount that cannot be read is refused, never saved as zero.
-    for (const raw of [target, saved, monthlySave, installment ? down : "", ...costs.map((c) => c.amount)]) {
-      if (raw.trim() && readAmount(raw, t) === null) return;
+    const fields: [string, number | undefined][] = [
+      [target, existing?.target],
+      [saved, existing?.saved],
+      [monthlySave, existing?.monthlySave],
+      [installment ? down : "", existing?.downPayment],
+      ...costs.map((c): [string, number | undefined] => [c.amount, was(c.id)]),
+    ];
+    for (const [raw, original] of fields) {
+      if (raw.trim() && readAmount(raw, t, { original }) === null) return;
     }
     if (!(draft.target > 0)) {
       toast(t("needPrice"));
@@ -445,7 +453,8 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
 const money = amountInput;
 
 /** A money field for the live preview: what it says, or 0 while it is empty or not an amount (saving refuses that). */
-function num(raw: string) {
+function num(raw: string, original?: number) {
+  if (sameAmount(raw, original)) return original;
   const result = parseAmount(raw, { currency: useFinance.getState().currency });
   return result.ok ? Math.max(0, result.value) : 0;
 }

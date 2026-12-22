@@ -44,7 +44,9 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   code is never written twice). The web still has the first four only.
 - Typed amounts go through one strict parser per platform (`parseAmount`, `money-input.ts`; `parseMoney`, `Money.kt`) with one shared case table.
   Never read an amount with a regex that drops characters, never round away a third decimal, never take a sign for another currency as the
-  selected one. Edit fields are filled with `amountInput` (web) or `plainAmount` (Android): two decimals at most, no exponent.
+  selected one. Edit fields are filled with `amountInput` (web) or `plainAmount` (Android): two decimals at most, no exponent. The currency
+  passed to the parser is that of the edited thing (`Project.currency` for a project, never the Home view); while a field still shows what it
+  was filled with, the stored value is kept (`unchanged` / `original`), so a visit never rounds an older amount.
 - Android amounts carry their own currency: `Expense.currency`, and `Project.currency`, chosen when the project is created (its payments use it).
   Saved amounts are never converted. Budget-mode Total lists each currency side by side. Only display totals use exchange rates (`Rates`,
   `data/Rates.kt`): the Assets total and the Accounting dashboard. Settings holds the main currency: new expenses start in it, the budget is in

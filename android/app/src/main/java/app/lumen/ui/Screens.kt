@@ -502,13 +502,13 @@ private fun NewCategoryDialog(categories: List<Category>, taken: List<String>, o
 }
 
 @Composable
-internal fun BudgetScreen(current: Double, onClose: () -> Unit, onSave: (Double) -> Unit) {
+internal fun BudgetScreen(current: Double, currency: Currency, onClose: () -> Unit, onSave: (Double) -> Unit) {
     var text by rememberSaveable { mutableStateOf(if (current > 0) plainAmount(current) else "") }
     FormScreen(stringResource(R.string.monthly_budget), onClose) {
-        Field(text, stringResource(R.string.budget), { text = it }, KeyboardType.Decimal, error = amountError(text, null, AmountRule.Positive))
+        Field(text, stringResource(R.string.budget), { text = it }, KeyboardType.Decimal, error = amountError(text, currency, AmountRule.Positive))
         Button(
             onClick = {
-                val value = parseAmount(text)
+                val value = parseAmount(text, currency, unchanged = current)
                 if (value != null && value > 0) onSave(value)
             },
             modifier = Modifier.fillMaxWidth(),

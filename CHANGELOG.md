@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Money input, completion: every Android amount field now checks the sign against the currency of what is edited: the budget (main currency), project price, Saved, payments and costs (the project's own currency, also when it is edited from another Home currency view), asset balances and the Add screen. A typed `$` in a BYN project is refused like it already was on Add.
+- Money input: opening a record and saving it without touching its amount keeps the stored value exactly, also an older value with more than two decimals (Android budget, project, Saved, payment, asset; web budget, allocation, transaction, project and its costs). Nothing is rewritten at startup.
+- Android: the ISO-code fallback of a sign is covered by tests; every currency refuses every other currency's sign (unit test).
 - Money input (Android and web, one rule set): a typed amount is read strictly. Decimal comma or point, spaces, no-break and narrow spaces and valid grouping (`1,234.56`, `1.234,56`, `12 345,67`), a minus (also U+2212), and one currency sign or ISO code are accepted. Anything else is refused with a message under the field in English, Russian and Belarusian: no more `1,234.56` read as 1.23456, no `12abc34` read as 1234, no minus silently dropped, no third decimal rounded away. A lone `1,234` is read by the selected currency's own grouping mark; a typed sign for another currency is refused. Storage is unchanged.
 - Android: a currency sign is checked character by character, so Br, SM and soʻm show as written instead of falling back to BYN, TJS and UZS; the ISO code is never written twice (no more `KGS  KGS`). Edit fields are filled with at most two decimals and never an exponent.
 - Android: project Saved can no longer be negative; an account balance can (a minus used to be dropped).

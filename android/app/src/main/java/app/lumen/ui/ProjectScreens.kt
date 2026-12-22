@@ -209,9 +209,10 @@ internal fun ProjectScreen(
     }
 
     when (val d = dialog) {
-        is Dialog.Pay -> PayDialog(d.row?.amount, { amount -> onPay(amount, d.row); dialog = null }, { dialog = null })
-        Dialog.Saved -> SavedDialog(project.saved, { amount -> onSave(project.copy(saved = amount)); dialog = null }, { dialog = null })
+        is Dialog.Pay -> PayDialog(d.row?.amount, project.currency, { amount -> onPay(amount, d.row); dialog = null }, { dialog = null })
+        Dialog.Saved -> SavedDialog(project.saved, project.currency, { amount -> onSave(project.copy(saved = amount)); dialog = null }, { dialog = null })
         Dialog.Cost -> CostDialog(
+            project.currency,
             { title, amount, date ->
                 onSave(project.copy(plan = project.plan + PlanItem("c${System.currentTimeMillis()}", title, amount, date.toString())))
                 dialog = null
@@ -243,30 +244,30 @@ internal fun ActionLink(label: String, color: androidx.compose.ui.graphics.Color
 }
 
 @Composable
-private fun PayDialog(planned: Double?, onConfirm: (Double) -> Unit, onDismiss: () -> Unit) {
+private fun PayDialog(planned: Double?, currency: Currency, onConfirm: (Double) -> Unit, onDismiss: () -> Unit) {
     var amount by rememberSaveable { mutableStateOf(if (planned != null) plainAmount(planned) else "") }
     FormDialog(
         stringResource(R.string.add_payment),
         stringResource(R.string.save),
-        { parseAmount(amount)?.takeIf { it > 0 }?.let(onConfirm) },
+        { parseAmount(amount, currency, unchanged = planned)?.takeIf { it > 0 }?.let(onConfirm) },
         onDismiss,
-    ) { Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal, error = amountError(amount, null, AmountRule.Positive)) }
+    ) { Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal, error = amountError(amount, currency, AmountRule.Positive)) }
 }
 
 /** What is put aside for the project so far, as one total; empty means nothing. */
 @Composable
-private fun SavedDialog(current: Double, onConfirm: (Double) -> Unit, onDismiss: () -> Unit) {
+private fun SavedDialog(current: Double, currency: Currency, onConfirm: (Double) -> Unit, onDismiss: () -> Unit) {
     var amount by rememberSaveable { mutableStateOf(if (current > 0) plainAmount(current) else "") }
     FormDialog(
         stringResource(R.string.saved),
         stringResource(R.string.save),
-        { (if (amount.isBlank()) 0.0 else parseAmount(amount)?.takeIf { it >= 0 })?.let(onConfirm) },
+        { (if (amount.isBlank()) 0.0 else parseAmount(amount, currency, unchanged = current)?.takeIf { it >= 0 })?.let(onConfirm) },
         onDismiss,
-    ) { Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal, error = amountError(amount, null, AmountRule.NotNegative)) }
+    ) { Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal, error = amountError(amount, currency, AmountRule.NotNegative)) }
 }
 
 @Composable
-private fun CostDialog(onConfirm: (String, Double, LocalDate) -> Unit, onDismiss: () -> Unit) {
+private fun CostDialog(currency: Currency, onConfirm: (String, Double, LocalDate) -> Unit, onDismiss: () -> Unit) {
     var title by rememberSaveable { mutableStateOf("") }
     var amount by rememberSaveable { mutableStateOf("") }
     var date by remember { mutableStateOf(LocalDate.now()) }
@@ -274,13 +275,13 @@ private fun CostDialog(onConfirm: (String, Double, LocalDate) -> Unit, onDismiss
         stringResource(R.string.add_cost),
         stringResource(R.string.save),
         {
-            val value = parseAmount(amount)
+            val value = parseAmount(amount, currency)
             if (value != null && value > 0 && title.isNotBlank()) onConfirm(title.trim(), value, date)
         },
         onDismiss,
     ) {
         Field(title, stringResource(R.string.name), { title = it })
-        Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal, error = amountError(amount, null, AmountRule.Positive))
+        Field(amount, stringResource(R.string.amount), { amount = it }, KeyboardType.Decimal, error = amountError(amount, currency, AmountRule.Positive))
         DateField(stringResource(R.string.date), date, { date = it ?: date })
     }
 }
@@ -309,8 +310,10 @@ internal fun ProjectEditor(initial: Project?, startCurrency: Currency, currencie
     var saved by rememberSaveable { mutableStateOf(initial?.saved?.takeIf { it > 0 }?.let { plainAmount(it) } ?: "") }
     var currency by rememberSaveable { mutableStateOf(startCurrency) }
     var deadline by rememberSaveable { mutableStateOf(initial?.deadline) }
-    val value = parseAmount(price)
-    val savedValue = if (saved.isBlank()) 0.0 else parseAmount(saved)
+    // An existing project keeps the currency it was created in; startCurrency is only the choice for a new one.
+    val projectCurrency = initial?.currency ?: currency
+    val value = parseAmount(price, projectCurrency, unchanged = initial?.price)
+    val savedValue = if (saved.isBlank()) 0.0 else parseAmount(saved, projectCurrency, unchanged = initial?.saved)
     val valid = value != null && value > 0 && name.isNotBlank() && savedValue != null && savedValue >= 0
     val kinds = ProjectKind.entries.associateWith { kindName(it) }
     FormScreen(stringResource(if (initial == null) R.string.new_project else R.string.edit_project), onClose) {
@@ -318,8 +321,8 @@ internal fun ProjectEditor(initial: Project?, startCurrency: Currency, currencie
         // The kind and the currency are drop-downs with a small title, like the date: one look for every choice.
         val kindTitle = stringResource(R.string.project_kind)
         MenuButton(kinds.getValue(kind), ProjectKind.entries, { kinds.getValue(it) }, { it == kind }, kindTitle, { kind = it }, wide = true, title = kindTitle)
-        Field(price, stringResource(R.string.price), { price = it }, KeyboardType.Decimal, error = amountError(price, null, AmountRule.Positive))
-        Field(saved, stringResource(R.string.saved), { saved = it }, KeyboardType.Decimal, error = amountError(saved, null, AmountRule.NotNegative))
+        Field(price, stringResource(R.string.price), { price = it }, KeyboardType.Decimal, error = amountError(price, projectCurrency, AmountRule.Positive))
+        Field(saved, stringResource(R.string.saved), { saved = it }, KeyboardType.Decimal, error = amountError(saved, projectCurrency, AmountRule.NotNegative))
         // The payments are made in this currency, so it is chosen once, when the project is created.
         if (initial == null) {
             val currencyTitle = stringResource(R.string.project_currency)

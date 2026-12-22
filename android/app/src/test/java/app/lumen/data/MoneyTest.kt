@@ -173,5 +173,34 @@ class MoneyTest {
         assertEquals("100", plainAmount(100.0))
         assertEquals("0", plainAmount(0.0))
         assertEquals(1250.75, parseAmount(plainAmount(1250.75), Currency.EUR)!!, 0.0)
+        assertEquals("", plainAmount(Double.NaN))
+    }
+
+    @Test
+    fun anUntouchedFieldKeepsTheStoredValueExactly() {
+        val older = 1000.0 / 3
+        assertEquals(older, parseAmount(plainAmount(older), Currency.BYN, unchanged = older)!!, 0.0)
+        assertEquals(333.33, parseAmount("333.33", Currency.BYN)!!, 0.0)
+        assertEquals(12.0, parseAmount("12", Currency.BYN, unchanged = 12.5)!!, 0.0)
+        assertEquals(null, parseAmount("12abc", Currency.BYN, unchanged = 12.0))
+        assertEquals(null, parseAmount("\$5", Currency.BYN, unchanged = 12.0))
+    }
+
+    @Test
+    fun everyCurrencyRefusesTheSignOfEveryOtherCurrency() {
+        for (field in Currency.entries) {
+            assertEquals(MoneyParse.Ok(5.0), parseMoney("5 " + field.symbol, field))
+            assertEquals(MoneyParse.Ok(5.0), parseMoney("5 " + field.name, field))
+            for (other in Currency.entries.filter { it != field }) {
+                assertEquals(MoneyParse.Rejected(MoneyError.Currency), parseMoney("5 " + other.symbol, field))
+                assertEquals(MoneyParse.Rejected(MoneyError.Currency), parseMoney("5 " + other.name, field))
+            }
+        }
+    }
+
+    @Test
+    fun theIsoCodeFallbackReadsNormallyInAnAmount() {
+        assertEquals("1\u00A0250,75\u00A0KGS", formatMoney(1250.75, Currency.KGS, symbol = "KGS"))
+        assertEquals("1\u00A0250,75\u00A0BYN", formatMoney(1250.75, Currency.BYN, symbol = "BYN"))
     }
 }

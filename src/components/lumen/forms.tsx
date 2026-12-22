@@ -18,7 +18,7 @@ import {
   type TxKind,
 } from "@/lib/finance";
 import { accountTitle, catLabel, monthLabel, monthShortLabel, useI18n } from "@/lib/i18n";
-import { MONEY_ERROR_KEY, amountInput, parseAmount } from "@/lib/money-input";
+import { MONEY_ERROR_KEY, amountInput, parseAmount, sameAmount } from "@/lib/money-input";
 import { useFinance, type LocaleMode, type ThemeMode } from "@/lib/store";
 import { ScreenHeader } from "@/components/lumen/screens";
 import { TxnList } from "@/components/lumen/lists";
@@ -26,9 +26,16 @@ import type { TxDraft } from "@/components/lumen/nav";
 
 /**
  * The amount typed in a field, in the active currency, or null after telling the person why it is not one.
- * `negative` allows a minus; `quiet` says nothing for an empty field.
+ * `negative` allows a minus; `quiet` says nothing for an empty field; `original` is the stored value the field was filled from
+ * and is returned unchanged while the text still shows it.
  */
-export function readAmount(raw: string, t: (key: string) => string, options: { negative?: boolean; quiet?: boolean } = {}): number | null {
+export function readAmount(
+  raw: string,
+  t: (key: string) => string,
+  options: { negative?: boolean; quiet?: boolean; original?: number } = {},
+): number | null {
+  const { original } = options;
+  if (sameAmount(raw, original)) return original;
   const result = parseAmount(raw, { currency: useFinance.getState().currency });
   if (!result.ok) {
     if (result.error !== "empty" || !options.quiet) toast(t(MONEY_ERROR_KEY[result.error]));
@@ -106,7 +113,7 @@ export function BudgetScreen({ onClose }: { onClose: () => void }) {
           defaultValue={amountInput(budget)}
           key={month + budget}
           onBlur={(e) => {
-            const n = readAmount(e.target.value, t, { quiet: true });
+            const n = readAmount(e.target.value, t, { quiet: true, original: budget });
             if (n !== null) setBudget(month, n);
           }}
         />
@@ -126,7 +133,7 @@ export function BudgetScreen({ onClose }: { onClose: () => void }) {
                 key={`${month}-${c.id}-${allocation[c.id] ?? 0}`}
                 aria-label={t("allocationFor", { name: catLabel(locale, c.id) })}
                 onBlur={(e) => {
-                  const n = readAmount(e.target.value, t, { quiet: true });
+                  const n = readAmount(e.target.value, t, { quiet: true, original: allocation[c.id] ?? 0 });
                   if (n !== null) setAllocation(month, c.id, n);
                 }}
               />
@@ -408,7 +415,7 @@ export function TransactionEditor({
   };
 
   const save = () => {
-    const value = readAmount(amount, t);
+    const value = readAmount(amount, t, { original: base?.amount });
     if (value === null) return;
     if (value <= 0) {
       toast(t("enterAmount"));

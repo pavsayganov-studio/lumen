@@ -111,7 +111,7 @@ internal fun AssetEditor(
     var amount by rememberSaveable { mutableStateOf(initial?.let { plainAmount(it.amount) } ?: "") }
     var currency by rememberSaveable { mutableStateOf(initial?.currency ?: startCurrency) }
     var deleting by rememberSaveable { mutableStateOf(false) }
-    val value = parseAmount(amount, currency)
+    val value = parseAmount(amount, currency, unchanged = initial?.amount)
     val valid = value != null && bank.isNotBlank()
     FormScreen(stringResource(R.string.bank_account), onClose) {
         Field(bank, stringResource(R.string.bank_name), { bank = it })

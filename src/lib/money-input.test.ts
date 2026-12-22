@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { MESSAGES } from "./i18n.ts";
-import { MONEY_ERROR_KEY, amountInput, parseAmount } from "./money-input.ts";
+import { MONEY_ERROR_KEY, amountInput, parseAmount, sameAmount } from "./money-input.ts";
 
 // The same cases run on Android in MoneyTest.kt; change them only together.
 // [typed text, currency, decimal places, a number (the amount) or the reason it is rejected]
@@ -137,5 +137,14 @@ describe("money input", () => {
       const back = parseAmount(amountInput(n), { currency: "EUR" });
       assert.ok(back.ok && back.value === n, String(n));
     }
+  });
+
+  it("recognises a field that still shows the stored value", () => {
+    const older = 1000 / 3;
+    assert.ok(sameAmount(amountInput(older), older));
+    assert.ok(sameAmount(` ${amountInput(1250.5)} `, 1250.5));
+    assert.ok(!sameAmount("333,34", older));
+    assert.ok(!sameAmount("333,33", undefined));
+    assert.ok(!sameAmount("", Number.NaN));
   });
 });

@@ -165,3 +165,11 @@ export const MONEY_ERROR_KEY: Record<MoneyError, string> = {
 export function amountInput(n: number) {
   return String(Math.round(n * 100) / 100).replace(".", ",");
 }
+
+/**
+ * True while a field still shows exactly what `amountInput` wrote for the stored value `original`. Then the stored value
+ * is kept as it is, so opening a record and saving it never rounds an older value away.
+ */
+export function sameAmount(raw: string, original: number | undefined): original is number {
+  return original !== undefined && Number.isFinite(original) && raw.trim() === amountInput(original);
+}

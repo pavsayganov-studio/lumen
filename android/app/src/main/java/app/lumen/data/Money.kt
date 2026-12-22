@@ -72,7 +72,7 @@ fun formatMoney(
 
 /** Number for an edit field: at most two decimals, a point, no exponent, no trailing zeros. */
 fun plainAmount(value: Double): String =
-    BigDecimal.valueOf(value).setScale(MONEY_DIGITS, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+    if (value.isFinite()) BigDecimal.valueOf(value).setScale(MONEY_DIGITS, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() else ""
 
 /** Decimal places every supported currency has. More are rejected, never rounded away. */
 const val MONEY_DIGITS = 2
@@ -193,5 +193,10 @@ fun parseMoney(raw: String, currency: Currency? = null, digits: Int = MONEY_DIGI
     return MoneyParse.Ok(if (negative && value != 0.0) -value else value)
 }
 
-/** The amount in [raw] or null when it is not one; see [parseMoney] for the rules and the reason. */
-fun parseAmount(raw: String, currency: Currency? = null): Double? = (parseMoney(raw, currency) as? MoneyParse.Ok)?.value
+/**
+ * The amount in [raw] or null when it is not one; see [parseMoney] for the rules and the reason.
+ * [unchanged] is the stored value an edit field was filled from: while the text is still exactly what [plainAmount] wrote
+ * for it, that value is returned as it is, so opening a record and saving it never rounds an older value away.
+ */
+fun parseAmount(raw: String, currency: Currency? = null, unchanged: Double? = null): Double? =
+    if (unchanged != null && raw.trim() == plainAmount(unchanged)) unchanged else (parseMoney(raw, currency) as? MoneyParse.Ok)?.value
