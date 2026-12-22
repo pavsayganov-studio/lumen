@@ -158,6 +158,12 @@ Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only, plus the web favico
 - Not built here: Android compiles only in CI. Run **Build Debug** by hand on main. Check on a phone: the rings with 0, half and full saved, a long price in the middle,
   the Saved tap target, the currency menus (four rows), the icon on the launcher and in themed (monochrome) mode.
 
+## Design foundation (after 0.2.0, not released)
+
+Tokens, contrast and rules are in DESIGN.md. Android `Palette` (Theme.kt) is the source; `src/styles.css` carries the same hex values and `src/lib/design-tokens.test.ts` (run from the repo root, part of `npm test`) fails on drift or on a contrast below the table. New UI reads `palette.*` / `var(--color-*)`, never a hex or ink at an alpha; a new token needs a current use. Money uses `HeroAmount` / `FinancialAmountStyle` / `.lumen-money`.
+
+Verification status: the token test runs on the web side only. The Android edits (Palette, Typography.kt, the call sites) were not compiled here; Android build: pending CI verification. No device or screenshot check has been done: the Light cards (now lighter than the background instead of darker), the Light ring gradient and the dark glass of the web Add pill need a look on a phone and in a browser before 0016.
+
 ## Money input and currency signs (after 0.2.0, not released)
 
 One parser per platform, one case table: `parseAmount` in `src/lib/money-input.ts` and `parseMoney` in `Money.kt` run the same cases (`src/lib/money-input.test.ts`, `android/app/src/test/java/app/lumen/data/MoneyTest.kt`). Change both together.

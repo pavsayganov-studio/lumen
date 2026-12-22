@@ -4,17 +4,30 @@
 @theme {
   --color-studio: #e4e8ee;
   /* "white" is the ink color: white in Dark, near-black in Light. Utilities like bg-white/10 follow it. */
-  --color-white: #fff;
-  --color-bg: #070b12;
-  --color-fg: #f5f7fb;
-  --color-muted: #9aa6bd;
-  --color-faint: #73809a;
-  --color-cyan: #3ad7ff;
+  --color-white: #f2f5f8;
+  --color-bg: #080d14;
+  --color-fg: #f2f5f8;
+  --color-muted: #a8b3c1;
+  --color-faint: #8996a8;
+  --color-cyan: #50d2f5;
   --color-cyan-2: #8eebff;
-  --color-good: #3ddc97;
-  --color-danger: #ff5d73;
+  --color-good: #48c99a;
+  --color-danger: #ff788a;
+  /* Semantic tokens: the same names and values as the Android Palette; design-tokens.test.ts keeps them in step. */
+  --color-surface: #101720;
+  --color-raised: #171f2b;
+  --color-interactive: #1c2735;
+  --color-selected: #153345;
+  --color-divider: #25303d;
+  --color-control-outline: #7c8ba0;
+  --color-ring-track: #25303d;
+  --color-chart-grid: #25303d;
+  --color-on-accent: #08212b;
+  --color-focus: #50d2f5;
+  --color-accent-from: #7af0ff;
+  --color-accent-to: #1aa4ff;
   --color-housing: #2ee6c7;
-  --color-savings: #ff8a3d;
+  --color-savings: #f4a261;
   --color-transport: #4c8dff;
   --color-food: #e15cf0;
   --color-shopping: #8b7cff;
@@ -97,7 +110,7 @@
     height: 46px;
     padding: 0 18px;
     border-radius: 999px;
-    background: color-mix(in oklab, var(--color-white) 8%, transparent);
+    background: var(--color-interactive);
     font-size: 1.22rem;
     font-weight: 600;
     letter-spacing: -0.03em;
@@ -108,9 +121,9 @@
     border-radius: 999px;
     display: grid;
     place-items: center;
-    background: color-mix(in oklab, var(--color-white) 8%, transparent);
+    background: var(--color-interactive);
     color: var(--color-fg);
-    border: 1px solid color-mix(in oklab, var(--color-white) 6%, transparent);
+    border: 1px solid var(--color-divider);
   }
   .icon-btn:active,
   .insight:active,
@@ -267,8 +280,8 @@
   }
   .sheet-card {
     border-radius: 22px;
-    background: color-mix(in oklab, var(--color-white) 5%, transparent);
-    border: 1px solid color-mix(in oklab, var(--color-white) 6%, transparent);
+    background: var(--color-surface);
+    border: 1px solid var(--color-divider);
   }
 }
 
@@ -285,6 +298,19 @@
   }
 }
 
+/* Money: tabular, lining numerals, so digits stay in their columns and do not shift as an amount changes. */
+.lumen-money {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .insight,
   .icon-btn,
@@ -296,16 +322,29 @@
 
 /* Light theme: Cloud Dancer, never pure white. Dark values above stay untouched. */
 :root[data-theme="light"] {
-  --color-white: #151a24;
+  --color-white: #191e26;
   --color-studio: #d8d5cf;
   --color-bg: #f0eee9;
-  --color-fg: #151a24;
-  --color-muted: #566074;
-  --color-faint: #747d8f;
-  --color-cyan: #08779e;
+  --color-fg: #191e26;
+  --color-muted: #505c6b;
+  --color-faint: #626c79;
+  --color-cyan: #087493;
   --color-cyan-2: #0a95c4;
-  --color-good: #0e8a5c;
-  --color-danger: #cf2f49;
+  --color-good: #08734f;
+  --color-danger: #b8293f;
+  --color-savings: #a84d13;
+  --color-surface: #f7f5f0;
+  --color-raised: #fcfaf6;
+  --color-interactive: #e9e7e1;
+  --color-selected: #dcecf0;
+  --color-divider: #e0ddd5;
+  --color-control-outline: #7a8392;
+  --color-ring-track: #dfddd6;
+  --color-chart-grid: #e0ddd5;
+  --color-on-accent: #f7f5f0;
+  --color-focus: #087493;
+  --color-accent-from: #0e8aae;
+  --color-accent-to: #087493;
 }
 :root[data-theme="light"] .studio {
   background: var(--color-studio);
@@ -327,7 +366,7 @@
 :root[data-theme="light"] .add-pill {
   background: var(--color-cyan);
   border-color: transparent;
-  color: var(--color-bg);
+  color: var(--color-on-accent);
   box-shadow: 0 10px 24px rgba(8, 119, 158, 0.32);
 }
 :root[data-theme="light"] .card-trend { background: linear-gradient(180deg, #e0e3f5 0%, #d3d8ef 100%); }

@@ -11,25 +11,53 @@ web lives in `src/styles.css` (`@theme`), Android in `ui/Theme.kt` (`Palette`) a
 5. Nothing important is reachable only by a gesture. Touch targets are at least 48dp; icon-only controls have a description.
 
 ## Color
-| Token | Dark | Light | Use |
+One set of semantic tokens per theme. Android: `Palette` in `Theme.kt` (the source of truth). Web: CSS variables in `src/styles.css`.
+`src/lib/design-tokens.test.ts` fails when the two drift apart or a contrast below drops.
+
+| Token (Android / web) | Dark | Light | Use |
 |---|---|---|---|
-| bg | `#070B12` | `#F0EEE9` | screen background, bar, dialogs |
-| ink / fg | `#F5F7FB` | `#151A24` | primary text |
-| muted | `#9AA6BD` | `#566074` | secondary text, inactive icons |
-| accent / cyan | `#3AD7FF` | `#08779E` | actions, selection, progress |
-| accentFrom → accentTo | `#7AF0FF → #1AA4FF` | `#1BA3CC → #08779E` | gradient of the ring, progress bars, Add button |
-| onAccent | `#041018` | `#F0EEE9` | text and icons on accent |
-| good | `#3DDC97` | `#0E8A5C` | paid, positive |
-| danger | `#FF5D73` | `#CF2F49` | due, delete |
+| bg / `--color-bg` | `#080D14` | `#F0EEE9` | screen background (Light is Cloud Dancer, never pure white) |
+| surface / `--color-surface` | `#101720` | `#F7F5F0` | level 1: cards |
+| raised / `--color-raised` | `#171F2B` | `#FCFAF6` | level 2: menus, anything floating one step above a card |
+| interactive / `--color-interactive` | `#1C2735` | `#E9E7E1` | level 2: a tappable value (date, currency menu, unselected chip), month pill, icon button |
+| selected / `--color-selected` | `#153345` | `#DCECF0` | selected destination or option (bottom bar indicator) |
+| ink / `--color-fg` | `#F2F5F8` | `#191E26` | primary text |
+| muted / `--color-muted` | `#A8B3C1` | `#505C6B` | secondary text, inactive icons |
+| faint / `--color-faint` (web) | `#8996A8` | `#626C79` | tertiary text |
+| accent / `--color-cyan` | `#50D2F5` | `#087493` | actions, selection, progress |
+| accentFrom, accentTo / `--color-accent-from`, `-to` | `#7AF0FF`, `#1AA4FF` | `#0E8AAE`, `#087493` | gradient of the ring, progress bars, Add button |
+| onAccent / `--color-on-accent` | `#08212B` | `#F7F5F0` | text and icons on accent |
+| good / `--color-good` | `#48C99A` | `#08734F` | paid, positive |
+| danger / `--color-danger` | `#FF788A` | `#B8293F` | due, delete, error |
+| savings / `--color-savings` | `#F4A261` | `#A84D13` | the Savings category and the saved ring of a project |
+| divider / `--color-divider` | `#25303D` | `#E0DDD5` | hairline between groups; decorative, never the only edge of a control |
+| controlOutline / `--color-control-outline` | `#7C8BA0` | `#7A8392` | the edge of an input (3:1 against bg and surface) |
+| track / `--color-ring-track` | `#25303D` | `#DFDDD6` | the empty part of a ring or progress bar |
+| disabledSurface, disabledContent (Android) | `#1C2735`, `#6F7C8E` | `#E9E7E1`, `#8A929E` | disabled button |
+| focus / `--color-focus` (web) | `#50D2F5` | `#087493` | keyboard focus ring |
+| chart grid / `--color-chart-grid` (web) | `#25303D` | `#E0DDD5` | chart grid lines (same as divider) |
 
-Categories (same in both themes): Housing `#2EE6C7`, Savings `#FF8A3D`, Transportation `#4C8DFF`, Food & Drink `#E15CF0`,
-Shopping `#8B7CFF`, Entertainment `#F6C445`, Health `#34D399`.
+Categories (same in both themes): Housing `#2EE6C7`, Transportation `#4C8DFF`, Food & Drink `#E15CF0`, Shopping `#8B7CFF`,
+Entertainment `#F6C445`, Health `#34D399`. Savings follows the theme (`savings` above).
 
-## Type and shape
-- Web: Outfit; hero 3.05rem, micro 0.6875rem; card radius 1.35rem. Android: system font; screen titles 28sp, section titles 18–22sp,
-  hero amount 36sp, captions 12–13sp.
-- Android `Dimens`: screen padding 20dp, card radius 22dp, control radius 16dp, touch target 48dp.
-- Cards: ink at 6% over bg, no border. Dividers are avoided; spacing separates. The one exception is the hairline between days in History.
+Contrast (WCAG 2.x, checked by the test): ink and muted 4.5:1 or more on bg, surface, raised and interactive; accent 4.5:1 on bg, surface and
+raised; good, danger and savings 4.5:1 on bg and surface; onAccent 4.5:1 on accent and accentTo, 3:1 on accentFrom; controlOutline 3:1.
+Known limits: in Light, accent text (4.32:1) and faint text (4.31:1) must not sit on `interactive`, and accent text (4.40:1) must not sit on
+`selected`; the ring track is decorative (the arc and the amount carry the meaning). Not yet audited: category colors in Light (Entertainment
+`#F6C445` is weak on Cloud Dancer) and chart label contrast, both for the web visual patch.
+
+Rules: no pure white or pure black full-screen background; accent is a minority of the screen; a neutral amount uses ink, not accent; orange
+only for saving and projects; red for a meaningful negative state; meaning is never carried by color alone. Not defined yet because nothing
+uses them: warning, scrim, focus on Android (Material draws its own).
+
+## Type, space and shape
+- Money is set in tabular, lining numerals: `FinancialAmountStyle` (17sp, medium) and `FinancialHeroStyle` (40sp, semibold) on Android, `.lumen-money`
+  on the web. The hero stays at 40sp for now: the brief's 42 to 46sp needs the Home layout work, not a token change.
+- Web: Outfit; hero 3.05rem, micro 0.6875rem; card radius 1.35rem. Android: system font; screen titles 28sp, section titles 18 to 22sp, captions 12 to 13sp.
+- Spacing: 4-point scale, `Space` on Android (xxs 4, xs 8, s 12, m 16, l 20, xl 24, xxl 32, xxxl 40). `Dimens.screen` is `Space.l`, `Dimens.gap` is `Space.s`.
+- Shape: card 22dp (`Dimens.card`), control 16dp (`Dimens.control`), touch target 48dp.
+- Surfaces: three levels. Level 0 bg; level 1 surface (cards, no border); level 2 raised and interactive. Elevation only where it shows depth.
+  Dividers are avoided; spacing separates. The one exception is the hairline between days in History.
 
 ## Components
 - **Bottom bar**: Home first and Settings last, always there; Projects and Assets between them can be switched off and moved with arrows in Settings. Always visible.
@@ -81,3 +109,11 @@ top (12 o'clock) and is lit from top to bottom.
 - Amounts of different currencies are never merged into one figure: each gets its own line, in the same size and weight.
 - Drop-downs replace chips for the main currency and the theme; icon-only actions (`IconAction`) have a description that names the item.
 - An amount that cannot be read is shown under its field in the error color (`Field`, `AmountField` take `error`); Save stays disabled. On the web the same reason appears as a toast.
+
+## Changes in 0015 (design foundation)
+- The palette became a set of semantic tokens (surface, raised, interactive, selected, divider, controlOutline, track, disabled, savings) with new values; the
+  alpha-over-ink surfaces are gone from Android, and the web carries the same values (tested). `Palette.raised` is now a field, not ink at 10%.
+- `SavingsColor` is replaced by the theme-aware `savings`: the old orange `#FF8A3D` was 2.0:1 on Cloud Dancer.
+- The Light ring and Add button gradient now starts at `#0E8AAE` (the old `#1BA3CC` gave the "+" 2.7:1).
+- Android inputs have a real outline (`controlOutline`), not ink at 20%.
+- Amounts: tabular numerals (`HeroAmount`, `FinancialAmountStyle`; `.lumen-money`). Web gets a visible keyboard focus ring.

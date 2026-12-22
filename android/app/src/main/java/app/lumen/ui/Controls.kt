@@ -152,7 +152,7 @@ internal fun FormScreen(title: String, onClose: () -> Unit, body: @Composable Co
 /** Progress toward a price. */
 @Composable
 internal fun ProgressBar(fraction: Double) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(palette.ink.copy(alpha = 0.08f))) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(palette.track)) {
         Box(
             Modifier
                 .fillMaxWidth(fraction.toFloat().coerceIn(0f, 1f))
@@ -207,8 +207,8 @@ internal fun FormDialog(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (destructive) p.danger else p.accent,
                     contentColor = p.onAccent,
-                    disabledContainerColor = p.ink.copy(alpha = 0.12f),
-                    disabledContentColor = p.muted,
+                    disabledContainerColor = p.disabledSurface,
+                    disabledContentColor = p.disabledContent,
                 ),
                 modifier = Modifier.heightIn(min = Dimens.touch),
             ) { Text(confirm, fontWeight = FontWeight.SemiBold) }
@@ -232,7 +232,7 @@ internal fun DateField(label: String, value: LocalDate?, onChange: (LocalDate?) 
             .fillMaxWidth()
             .heightIn(min = Dimens.touch)
             .clip(RoundedCornerShape(Dimens.control))
-            .background(palette.ink.copy(alpha = 0.06f))
+            .background(palette.interactive)
             .clickable { open = true }
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -334,7 +334,7 @@ internal fun <T> MenuButton(
                 .then(if (wide) Modifier.fillMaxWidth() else Modifier)
                 .heightIn(min = Dimens.touch)
                 .clip(RoundedCornerShape(Dimens.control))
-                .background(palette.ink.copy(alpha = 0.06f))
+                .background(palette.interactive)
                 .semantics { contentDescription = "$hint: $current" }
                 .clickable(role = Role.DropdownList) { open = true }
                 .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (title != null) 6.dp else 0.dp),

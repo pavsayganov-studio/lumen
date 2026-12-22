@@ -199,7 +199,7 @@ private fun AccountingSummary(income: List<Income>, expenses: List<Expense>, tar
         }
         Spacer(Modifier.height(28.dp))
         Text(stringResource(R.string.balance), color = palette.muted)
-        Heading(money(earned.total - spent.total, target), 40.sp)
+        HeroAmount(money(earned.total - spent.total, target))
         if (skipped > 0) Text(stringResource(R.string.no_rate_note, skipped), color = palette.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
@@ -217,7 +217,7 @@ private fun SummaryColumn(label: String, amount: String, color: Color, modifier:
 private fun SpentSummary(rows: List<Pair<Currency, Double>>) {
     Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(stringResource(R.string.spent), color = palette.muted)
-        rows.forEach { (currency, amount) -> Heading(money(amount, currency), 40.sp) }
+        rows.forEach { (currency, amount) -> HeroAmount(money(amount, currency)) }
     }
 }
 
@@ -225,7 +225,7 @@ private fun SpentSummary(rows: List<Pair<Currency, Double>>) {
 @Composable
 private fun DayHeader(date: String, first: Boolean) {
     Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        if (!first) HorizontalDivider(color = palette.ink.copy(alpha = 0.1f))
+        if (!first) HorizontalDivider(color = palette.divider)
         Text(
             shortDate(date),
             color = palette.muted,

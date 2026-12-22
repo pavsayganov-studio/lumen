@@ -69,13 +69,13 @@ export function BudgetRing({
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
         <defs>
           <linearGradient id={gid} x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0%" stopColor="#7af0ff" />
-            <stop offset="42%" stopColor="#3ad7ff" />
-            <stop offset="100%" stopColor="#1aa4ff" />
+            <stop offset="0%" stopColor="var(--color-accent-from)" />
+            <stop offset="42%" stopColor="var(--color-cyan)" />
+            <stop offset="100%" stopColor="var(--color-accent-to)" />
           </linearGradient>
         </defs>
         <g transform={`rotate(248 ${size / 2} ${size / 2})`}>
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(56, 120, 170, 0.28)" strokeWidth={16} />
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-ring-track)" strokeWidth={16} />
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -102,7 +102,7 @@ export function BudgetRing({
         })}
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`text-hero font-semibold tracking-tight ${negative ? "text-danger" : ""}`}>{amount}</span>
+        <span className={`lumen-money text-hero font-semibold tracking-tight ${negative ? "text-danger" : ""}`}>{amount}</span>
         <span className="mt-1 max-w-[9.2rem] text-center text-sm leading-tight text-muted">{t("leftToSpend")}</span>
       </span>
     </button>
@@ -308,7 +308,7 @@ export function TrendChart({
               <stop offset="100%" stopColor="var(--color-cyan)" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke="color-mix(in oklab, var(--color-white) 6%, transparent)" />
+          <CartesianGrid stroke="var(--color-chart-grid)" />
           <XAxis
             dataKey="day"
             ticks={[5, 10, 15, 20, 25, 30].filter((d) => d <= data.length)}
@@ -394,7 +394,7 @@ export function BalanceChart({ points, seriesName = "Balance" }: { points: { dat
               <stop offset="100%" stopColor="var(--color-good)" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke="color-mix(in oklab, var(--color-white) 5%, transparent)" vertical={false} />
+          <CartesianGrid stroke="var(--color-chart-grid)" vertical={false} />
           <XAxis
             dataKey="date"
             ticks={ticks}

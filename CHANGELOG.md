@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Design foundation: one set of semantic color tokens per theme (Android `Palette`, web CSS variables, kept in step by a test), with a refined palette: deeper dark surfaces, warm Cloud Dancer surfaces, accessible text, accent, good, danger and savings colors in both themes (contrast checked, see DESIGN.md). Cards, controls, menus, dividers, ring and progress tracks, the bottom bar indicator and disabled buttons read the tokens instead of ink at some alpha.
+- Savings orange now follows the theme (it was 2.0:1 on the Light background). The Light ring and Add button gradient is darker at its start so the icon on it is readable.
+- Amounts use tabular, lining numerals (Android hero amount, list and stat figures; web hero amount).
+- Android inputs have a visible outline; the web has a keyboard focus ring. A 4-point `Space` scale backs `Dimens`.
 - Money input, completion: every Android amount field now checks the sign against the currency of what is edited: the budget (main currency), project price, Saved, payments and costs (the project's own currency, also when it is edited from another Home currency view), asset balances and the Add screen. A typed `$` in a BYN project is refused like it already was on Add.
 - Money input: opening a record and saving it without touching its amount keeps the stored value exactly, also an older value with more than two decimals (Android budget, project, Saved, payment, asset; web budget, allocation, transaction, project and its costs). Nothing is rewritten at startup.
 - Android: the ISO-code fallback of a sign is covered by tests; every currency refuses every other currency's sign (unit test).

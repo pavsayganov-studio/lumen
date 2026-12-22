@@ -86,7 +86,7 @@ private fun ProjectCardBody(p: Project, expenses: List<Expense>, today: String, 
             .fillMaxWidth()
             .padding(top = 12.dp)
             .clip(RoundedCornerShape(Dimens.card))
-            .background(palette.ink.copy(alpha = 0.06f))
+            .background(palette.surface)
             .clickable(onClick = onClick)
             .padding(14.dp),
     ) {
@@ -120,7 +120,7 @@ private fun ProjectTotals(p: Project, expenses: List<Expense>, onSaved: () -> Un
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.gap)) {
         Row(Modifier.fillMaxWidth()) {
             Stat(stringResource(R.string.price), money(p.price), Modifier.weight(1f), dot = palette.ink.copy(alpha = 0.5f))
-            Stat(stringResource(R.string.saved), money(p.saved), Modifier.weight(1f), onSaved, dot = SavingsColor)
+            Stat(stringResource(R.string.saved), money(p.saved), Modifier.weight(1f), onSaved, dot = palette.savings)
         }
         Row(Modifier.fillMaxWidth()) {
             Stat(stringResource(R.string.paid), money(p.paid(expenses)), Modifier.weight(1f), dot = palette.accent)

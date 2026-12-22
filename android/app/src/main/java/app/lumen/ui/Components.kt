@@ -83,6 +83,12 @@ internal fun Heading(text: String, size: TextUnit, modifier: Modifier = Modifier
     Text(text, color = palette.ink, fontSize = size, fontWeight = FontWeight.SemiBold, modifier = modifier)
 }
 
+/** The one big figure of a screen: tabular numerals, so digits do not shift as the amount changes. */
+@Composable
+internal fun HeroAmount(text: String, modifier: Modifier = Modifier) {
+    Text(text, color = palette.ink, style = FinancialHeroStyle, modifier = modifier)
+}
+
 /** "Close" with a full-size touch target. */
 @Composable
 internal fun CloseLink(onClose: () -> Unit) {
@@ -115,7 +121,7 @@ internal fun TxRow(
             }
         }
         Spacer(Modifier.width(12.dp))
-        Text(amount, color = amountColor, maxLines = 1)
+        Text(amount, style = FinancialAmountStyle, color = amountColor, maxLines = 1)
         trailing()
     }
 }
@@ -132,7 +138,7 @@ internal fun Stat(label: String, value: String, modifier: Modifier = Modifier, o
             }
             Text(label, color = palette.muted, fontSize = 13.sp, maxLines = 1)
         }
-        Text(value, color = palette.ink, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(value, style = FinancialAmountStyle.copy(fontWeight = FontWeight.SemiBold), color = palette.ink, maxLines = 1)
     }
 }
 
@@ -144,7 +150,7 @@ internal fun PromptCard(title: String, hint: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .padding(top = 12.dp)
             .clip(RoundedCornerShape(Dimens.card))
-            .background(palette.ink.copy(alpha = 0.06f))
+            .background(palette.surface)
             .clickable(onClick = onClick)
             .padding(14.dp),
     ) {
@@ -160,7 +166,7 @@ internal fun Choice(label: String, selected: Boolean, modifier: Modifier = Modif
         modifier
             .heightIn(min = Dimens.touch)
             .clip(RoundedCornerShape(Dimens.control))
-            .background(if (selected) palette.accent else palette.ink.copy(alpha = 0.06f))
+            .background(if (selected) palette.accent else palette.interactive)
             .clickable(onClick = onClick)
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
@@ -184,7 +190,7 @@ internal fun BudgetRing(fraction: Double, amount: String, label: String = string
             val stroke = 22.dp.toPx()
             val arc = Size(size.width - stroke * 2, size.height - stroke * 2)
             val topLeft = Offset(stroke, stroke)
-            drawArc(p.accent.copy(alpha = 0.2f), 0f, 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
+            drawArc(p.track, 0f, 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
             if (fraction > 0) {
                 drawArc(
                     brush = Brush.verticalGradient(listOf(p.accentFrom, p.accentTo)),
@@ -208,7 +214,7 @@ internal fun BudgetRing(fraction: Double, amount: String, label: String = string
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Heading(amount, 40.sp)
+            HeroAmount(amount)
             Text(label, color = p.muted)
         }
     }
@@ -235,7 +241,7 @@ internal fun ProjectRings(savedShare: Double, paidShare: Double, price: String, 
                 }
             }
             ring(0, 1.0, p.ink.copy(alpha = 0.5f))
-            ring(1, savedShare, SavingsColor)
+            ring(1, savedShare, p.savings)
             ring(2, paidShare, p.accent)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -273,7 +279,7 @@ internal fun fieldColors(): androidx.compose.material3.TextFieldColors {
         focusedTextColor = p.ink,
         unfocusedTextColor = p.ink,
         focusedBorderColor = p.accent,
-        unfocusedBorderColor = p.ink.copy(alpha = 0.2f),
+        unfocusedBorderColor = p.controlOutline,
         focusedLabelColor = p.accent,
         unfocusedLabelColor = p.muted,
         cursorColor = p.accent,

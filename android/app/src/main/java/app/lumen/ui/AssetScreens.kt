@@ -69,7 +69,7 @@ internal fun AssetsScreen(
                         .clickable(enabled = next != null && next != view, onClickLabel = stringResource(R.string.next_currency), role = Role.Button) { next?.let(onView) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Heading(money(sums.total, view), 40.sp)
+                    HeroAmount(money(sums.total, view))
                     Text(stringResource(R.string.as_of, shortDate(LocalDate.now().toString())), color = palette.muted)
                 }
                 if (rates.updated > 0) {

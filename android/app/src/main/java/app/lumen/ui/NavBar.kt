@@ -52,7 +52,7 @@ internal fun BottomBar(selected: Screen?, tabs: List<Tab>, onSelect: (Screen) ->
     val colors = NavigationBarItemDefaults.colors(
         selectedIconColor = p.accent,
         selectedTextColor = p.accent,
-        indicatorColor = p.accent.copy(alpha = 0.16f),
+        indicatorColor = p.selected,
         unselectedIconColor = p.muted,
         unselectedTextColor = p.muted,
     )
