@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,8 +36,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,8 +53,6 @@ import app.lumen.R
 import app.lumen.data.Currency
 import app.lumen.data.displaySign
 import app.lumen.data.formatMoney
-import kotlin.math.cos
-import kotlin.math.sin
 
 private val glyphCheck = Paint()
 private val signs = Currency.entries.associateWith { it.displaySign(glyphCheck::hasGlyph) }
@@ -91,8 +92,8 @@ internal fun Heading(text: String, size: TextUnit, modifier: Modifier = Modifier
 
 /** The one big figure of a screen: tabular numerals, so digits do not shift as the amount changes. */
 @Composable
-internal fun HeroAmount(text: String, modifier: Modifier = Modifier) {
-    Text(text, color = palette.ink, style = FinancialHeroStyle, modifier = modifier)
+internal fun HeroAmount(text: String, modifier: Modifier = Modifier, size: TextUnit = FinancialHeroStyle.fontSize) {
+    Text(text, color = palette.ink, style = FinancialHeroStyle.copy(fontSize = size), textAlign = TextAlign.Center, modifier = modifier)
 }
 
 /** "Close" with a full-size touch target. */
@@ -192,8 +193,20 @@ internal fun Choice(label: String, selected: Boolean, modifier: Modifier = Modif
     }
 }
 
+/**
+ * The month at a glance: the used share of the budget as an arc from 12 o'clock and, inside it, the one figure that matters.
+ * Over budget the arc is full in the danger color and the words say so, so color is never the only sign. The ring follows the
+ * screen width, and the figure gets smaller instead of crossing it.
+ */
 @Composable
-internal fun BudgetRing(fraction: Double, amount: String, slot: String, label: String = stringResource(R.string.left_to_spend)) {
+internal fun BudgetRing(
+    fraction: Double,
+    amount: String,
+    slot: String,
+    label: String = stringResource(R.string.left_to_spend),
+    over: Boolean = false,
+    note: String? = null,
+) {
     val p = palette
     val target = fraction.coerceIn(0.0, 1.0).toFloat()
     // The arc moves only after something the person did; a period or currency switch shows the new value at once.
@@ -206,16 +219,20 @@ internal fun BudgetRing(fraction: Double, amount: String, slot: String, label: S
             arcShare.snapTo(target)
         }
     }
-    Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(260.dp)) {
-            val stroke = 22.dp.toPx()
-            val arc = Size(size.width - stroke * 2, size.height - stroke * 2)
-            val topLeft = Offset(stroke, stroke)
-            drawArc(p.track, 0f, 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = Space.m), contentAlignment = Alignment.Center) {
+        val diameter = (maxWidth * 0.76f).coerceIn(216.dp, 268.dp)
+        val room = diameter - 64.dp
+        // A digit of the hero style is about 0.6 of its size wide, and the person's font scale counts.
+        val heroSize = (room.value / (amount.length * 0.6f * LocalDensity.current.fontScale)).coerceIn(22f, 40f).sp
+        Canvas(Modifier.size(diameter)) {
+            val stroke = 16.dp.toPx()
+            val arc = Size(size.width - stroke, size.height - stroke)
+            val topLeft = Offset(stroke / 2, stroke / 2)
+            drawArc(p.track, 0f, 360f, false, topLeft, arc, style = Stroke(stroke))
             // Nothing at all for an empty ring: a round cap would leave a dot.
             if (arcShare.value > 0.001f) {
                 drawArc(
-                    brush = Brush.verticalGradient(listOf(p.accentFrom, p.accentTo)),
+                    brush = if (over) SolidColor(p.danger) else Brush.verticalGradient(listOf(p.accentFrom, p.accentTo)),
                     startAngle = -90f,
                     sweepAngle = 360f * arcShare.value,
                     useCenter = false,
@@ -224,20 +241,11 @@ internal fun BudgetRing(fraction: Double, amount: String, slot: String, label: S
                     style = Stroke(stroke, cap = StrokeCap.Round),
                 )
             }
-            val dots = 42
-            val radius = size.minDimension / 2 - 48.dp.toPx()
-            repeat(dots) { i ->
-                val angle = (i / dots.toFloat()) * Math.PI * 2 - Math.PI / 2
-                drawCircle(
-                    p.accent.copy(alpha = 0.55f),
-                    2.2.dp.toPx(),
-                    Offset((size.width / 2 + cos(angle) * radius).toFloat(), (size.height / 2 + sin(angle) * radius).toFloat()),
-                )
-            }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            HeroAmount(amount, Modifier.lumenAmountChange(slot, amount))
-            Text(label, color = p.muted)
+        Column(Modifier.width(room), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(label, color = if (over) p.danger else p.muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+            HeroAmount(amount, Modifier.lumenAmountChange(slot, amount), heroSize)
+            if (note != null) Text(note, color = p.muted, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
     }
 }

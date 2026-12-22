@@ -71,6 +71,9 @@ import app.lumen.data.total
 import app.lumen.data.visibleIds
 import app.lumen.data.writeBackup
 import java.time.LocalDate
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import java.time.YearMonth
 
 @Composable
@@ -130,17 +133,32 @@ internal fun HomeScreen(
         } else if (shown != null && month != null) {
             val spent = inView.total()
             item { MonthNote(month, today) }
-            if (shown == main) {
+            if (shown == main && budget > 0) {
                 val available = budget - spent
-                item { BudgetRing(if (budget > 0) spent / budget else 0.0, money(available), "$period/$shown") }
+                val over = available < -0.005
+                // Whole percent, never rounded across the line: 99.6% is not "100%" while money is left.
+                val used = spent / budget * 100
+                val percent = (if (over) ceil(used) else floor(used)).toInt()
+                item {
+                    BudgetRing(
+                        spent / budget,
+                        money(abs(available)),
+                        "$period/$shown",
+                        stringResource(if (over) R.string.over_budget else R.string.left_to_spend),
+                        over,
+                        stringResource(R.string.budget_used, percent),
+                    )
+                }
                 item {
                     Row(Modifier.fillMaxWidth()) {
                         Stat(stringResource(R.string.budget), money(budget), Modifier.weight(1f), onBudget)
                         Stat(stringResource(R.string.spent), money(spent), Modifier.weight(1f))
-                        Stat(stringResource(R.string.available), money(available), Modifier.weight(1f))
                     }
                 }
-                if (budget <= 0) item { PromptCard(stringResource(R.string.set_budget), stringResource(R.string.set_budget_hint), onBudget) }
+            } else if (shown == main) {
+                // Without a budget there is nothing to measure against: what was spent, and how to set one. No empty ring.
+                item { SpentSummary(listOf(shown to spent)) }
+                item { PromptCard(stringResource(R.string.set_budget), stringResource(R.string.set_budget_hint), onBudget) }
             } else {
                 // The budget is in the main currency only: another currency gets the same ring, empty, with what was spent.
                 item { BudgetRing(0.0, money(spent, shown), "$period/$shown", stringResource(R.string.spent)) }
@@ -194,13 +212,13 @@ private fun AccountingSummary(income: List<Income>, expenses: List<Expense>, tar
     val spent = expenses.convertedTo(target, rates)
     val skipped = earned.unconverted.size + spent.unconverted.size
     Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.balance), color = palette.muted)
+        HeroAmount(money(earned.total - spent.total, target))
+        Spacer(Modifier.height(Space.xl))
         Row(Modifier.fillMaxWidth()) {
             SummaryColumn(stringResource(R.string.incomes), money(earned.total, target), palette.good, Modifier.weight(1f))
             SummaryColumn(stringResource(R.string.expenses), money(spent.total, target), palette.danger, Modifier.weight(1f))
         }
-        Spacer(Modifier.height(28.dp))
-        Text(stringResource(R.string.balance), color = palette.muted)
-        HeroAmount(money(earned.total - spent.total, target))
         if (skipped > 0) Text(stringResource(R.string.no_rate_note, skipped), color = palette.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }

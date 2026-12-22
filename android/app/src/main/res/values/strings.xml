@@ -10,6 +10,8 @@
     <string name="spent">Spent</string>
     <string name="available">Available</string>
     <string name="left_to_spend">left to spend</string>
+    <string name="over_budget">Over budget</string>
+    <string name="budget_used">%1$d%% of budget</string>
     <string name="set_budget">Set your monthly budget</string>
     <string name="set_budget_hint">Then Lumen shows what is left to spend.</string>
     <string name="add_first">Add your first expense</string>

@@ -10,6 +10,8 @@
     <string name="spent">Выдаткавана</string>
     <string name="available">Вольна</string>
     <string name="left_to_spend">можна патраціць</string>
+    <string name="over_budget">Звыш бюджэту</string>
+    <string name="budget_used">%1$d%% бюджэту</string>
     <string name="set_budget">Задайце бюджэт на месяц</string>
     <string name="set_budget_hint">Тады Lumen пакажа, колькі яшчэ можна патраціць.</string>
     <string name="add_first">Дадайце першы расход</string>

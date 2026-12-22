@@ -47,6 +47,8 @@ export function BudgetRing({
   amount,
   negative,
   slot,
+  label,
+  note,
   onClick,
 }: {
   fraction: number;
@@ -54,12 +56,15 @@ export function BudgetRing({
   negative?: boolean;
   /** What the ring is showing (the month); a change of slot never animates. */
   slot: string;
+  /** What the figure is: left to spend, or over budget. */
+  label: string;
+  note: string;
   onClick: () => void;
 }) {
   const gid = useId().replace(/:/g, "");
   const { t } = useI18n();
   const size = 280;
-  const stroke = 22;
+  const stroke = 16;
   const r = 112;
   const c = 2 * Math.PI * r;
   const f = Math.max(0, Math.min(1, fraction));
@@ -73,12 +78,9 @@ export function BudgetRing({
   useEffect(() => showAmount(slot, amount), [slot, amount]);
   const dash = round1(c * drawn);
   const gap = round1(c - dash);
-  const dots = 46;
-  const dotR = 78;
-  const n = (v: number) => round1(v);
   return (
-    <button type="button" onClick={onClick} className="relative mx-auto block" aria-label={t("editBudget")}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+    <button type="button" onClick={onClick} className="relative mx-auto block w-full max-w-[268px]" aria-label={`${label}: ${amount}. ${note}. ${t("editBudget")}`}>
+      <svg width="100%" viewBox={`0 0 ${size} ${size}`} aria-hidden>
         <defs>
           <linearGradient id={gid} x1="0" y1="1" x2="1" y2="0">
             <stop offset="0%" stopColor="var(--color-accent-from)" />
@@ -86,37 +88,31 @@ export function BudgetRing({
             <stop offset="100%" stopColor="var(--color-accent-to)" />
           </linearGradient>
         </defs>
-        <g transform={`rotate(248 ${size / 2} ${size / 2})`}>
+        <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-ring-track)" strokeWidth={16} />
           <circle
             cx={size / 2}
             cy={size / 2}
             r={r}
             fill="none"
-            stroke={`url(#${gid})`}
+            stroke={negative ? "var(--color-danger)" : `url(#${gid})`}
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${dash} ${gap}`}
             className={fresh() ? "lumen-ring-animated" : undefined}
-            style={{ filter: "drop-shadow(0 0 10px rgba(58,215,255,0.65))", opacity: drawn > 0 ? 1 : 0 }}
+            style={{ opacity: drawn > 0 ? 1 : 0 }}
           />
         </g>
-        {Array.from({ length: dots }).map((_, i) => {
-          const a = (i / dots) * Math.PI * 2 - Math.PI / 2;
-          return (
-            <circle
-              key={i}
-              cx={n(size / 2 + Math.cos(a) * dotR)}
-              cy={n(size / 2 + Math.sin(a) * dotR)}
-              r={2.1}
-              fill="rgba(90, 170, 220, 0.72)"
-            />
-          );
-        })}
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center">
-        <span key={amount} className={`lumen-money text-hero font-semibold tracking-tight ${moved ? "lumen-money-updated" : ""} ${negative ? "text-danger" : ""}`}>{amount}</span>
-        <span className="mt-1 max-w-[9.2rem] text-center text-sm leading-tight text-muted">{t("leftToSpend")}</span>
+        <span className={`text-center text-sm leading-tight ${negative ? "text-danger" : "text-muted"}`}>{label}</span>
+        <span
+          key={amount}
+          className={`lumen-money my-1 font-semibold tracking-tight ${amount.length > 11 ? "text-3xl" : "text-hero"} ${moved ? "lumen-money-updated" : ""}`}
+        >
+          {amount}
+        </span>
+        <span className="text-center text-xs text-muted">{note}</span>
       </span>
     </button>
   );

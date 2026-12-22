@@ -295,17 +295,21 @@ function Home({
         </button>
       ) : null}
 
-      <div className="mt-2">
-        <BudgetRing
-          fraction={budget > 0 ? allocated / budget : 0}
-          amount={formatMoney(available)}
-          negative={available < -0.001}
-          slot={month}
-          onClick={() => go({ name: "budget" })}
-        />
-      </div>
+      {budget > 0 ? (
+        <div className="mt-4">
+          <BudgetRing
+            fraction={allocated / budget}
+            amount={formatMoney(Math.abs(available))}
+            negative={available < -0.001}
+            slot={month}
+            label={t(available < -0.001 ? "overBudget" : "leftToSpend")}
+            note={t("budgetUsed", { pct: available < -0.001 ? Math.ceil((allocated / budget) * 100) : Math.floor((allocated / budget) * 100) })}
+            onClick={() => go({ name: "budget" })}
+          />
+        </div>
+      ) : null}
 
-      <div className="mt-2 grid grid-cols-3 text-center">
+      <div className="mt-4 grid grid-cols-2 text-center">
         <button type="button" className="min-w-0" onClick={() => go({ name: "budget" })}>
           <span className="block truncate text-sm text-muted">{t("budget")} ›</span>
           <span className="mt-1 block text-lg font-semibold">{formatMoney(budget)}</span>
@@ -314,10 +318,6 @@ function Home({
           <span className="block truncate text-sm text-muted">{t("allocated")} ›</span>
           <span className="mt-1 block text-lg font-semibold">{formatMoney(allocated)}</span>
         </button>
-        <div className="min-w-0">
-          <span className="block truncate text-sm text-muted">{t("available")}</span>
-          <span className={`mt-1 block text-lg font-semibold ${available < 0 ? "text-danger" : ""}`}>{formatMoney(available)}</span>
-        </div>
       </div>
 
       <div className="mt-8 mb-3 flex items-center justify-between">

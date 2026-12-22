@@ -144,6 +144,16 @@ currency switch never animates.
 - Ring: moves from its previous share to the new one in 360ms, no overshoot; an empty ring draws nothing.
 - Saving never waits for any of this. Reduced motion shows the end state.
 
+## Home
+Read in two seconds: period and currency at the top, then one figure, then the two numbers behind it, then what happened.
+
+- Budget mode, main currency, with a budget: the ring holds "left to spend" and the percent of the budget used; Budget and Spent sit below. The third
+  "Available" figure is gone: it was the ring's own number again. Over budget: full ring in danger color, the words "Over budget", the excess as the figure
+  and the real percentage (above 100).
+- No budget: no empty ring. What was spent and a card that sets the budget.
+- Accounting: the balance first and large, income and expenses under it.
+- The ring is 216 to 268dp by screen width (web: up to 268px), 16dp stroke, starts at 12 o'clock, no dots and no glow; the figure shrinks to stay inside.
+
 ## Changes in 0015 (design foundation)
 - The palette became a set of semantic tokens (surface, raised, interactive, selected, divider, controlOutline, track, disabled, savings) with new values; the
   alpha-over-ink surfaces are gone from Android, and the web carries the same values (tested). `Palette.raised` is now a field, not ink at 10%.
