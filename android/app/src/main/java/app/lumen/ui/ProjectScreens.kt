@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,7 +67,7 @@ internal fun ProjectsScreen(projects: List<Project>, expenses: List<Expense>, on
         if (projects.isEmpty()) PromptCard(stringResource(R.string.projects_empty), stringResource(R.string.projects_empty_hint), onNew)
         projects.forEach { p -> ProjectCard(p, expenses, today) { onOpen(p.id) } }
         if (projects.isNotEmpty()) {
-            Button(onClick = onNew, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(stringResource(R.string.new_project)) }
+            LumenButton(onClick = onNew, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(stringResource(R.string.new_project)) }
         }
     }
 }
@@ -191,7 +190,7 @@ internal fun ProjectScreen(
             }
         }
 
-        Button(onClick = { dialog = Dialog.Pay(null) }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(stringResource(R.string.add_payment)) }
+        LumenButton(onClick = { dialog = Dialog.Pay(null) }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(stringResource(R.string.add_payment)) }
         ActionLink(stringResource(R.string.split_balance)) { dialog = Dialog.Split }
         ActionLink(stringResource(R.string.add_cost)) { dialog = Dialog.Cost }
 
@@ -334,7 +333,7 @@ internal fun ProjectEditor(initial: Project?, startCurrency: Currency, currencie
             { deadline = it?.toString() },
             clearable = true,
         )
-        Button(
+        LumenButton(
             onClick = {
                 if (valid && value != null) {
                     val base = initial ?: Project("p${System.currentTimeMillis()}", name, kind, value, currency)

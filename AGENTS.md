@@ -42,6 +42,8 @@ Design system: `DESIGN.md`. Read it before touching UI on either client.
   Uzbekistan has no official sign (the sum is written soʻm); Tajikistan uses the abbreviation SM. A sign the phone's font cannot draw is
   shown as the ISO code instead (`Currency.sign()`, `Components.kt`; the font is asked per character, `displaySign` in `Money.kt`, and the ISO
   code is never written twice). The web still has the first four only.
+- Motion comes from `LumenMotion` (Android) and `--motion-*` / `--ease-*` (web), never a literal duration or curve; buttons are `LumenButton` / `.lumen-action`.
+  Animation never delays saving or navigation and never changes a stored value.
 - Colors come from the semantic tokens (Android `palette.*`, web `var(--color-*)`), never a hex or ink at an alpha; `design-tokens.test.ts` keeps both
   platforms and the contrast table in step. Money is set in tabular numerals (`HeroAmount`, `FinancialAmountStyle`, `.lumen-money`).
 - Typed amounts go through one strict parser per platform (`parseAmount`, `money-input.ts`; `parseMoney`, `Money.kt`) with one shared case table.

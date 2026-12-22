@@ -74,7 +74,7 @@ export function MonthPicker({ month, onClose }: { month: string; onClose: () => 
               key={key}
               type="button"
               data-on={on}
-              className={`rounded-2xl py-4 text-sm font-semibold ${on ? "bg-cyan text-bg" : "bg-white/5"}`}
+              className={`lumen-action rounded-2xl py-4 text-sm font-semibold ${on ? "bg-cyan text-bg" : "bg-white/5"}`}
               onClick={() => {
                 setMonth(key);
                 onClose();
@@ -165,7 +165,7 @@ function Choices<T extends string>({
           type="button"
           data-on={value === o.id}
           aria-pressed={value === o.id}
-          className={`rounded-2xl px-2 py-3 font-semibold ${value === o.id ? "bg-cyan text-bg" : "bg-white/5"}`}
+          className={`lumen-action rounded-2xl px-2 py-3 font-semibold ${value === o.id ? "bg-cyan text-bg" : "bg-white/5"}`}
           onClick={() => onChange(o.id)}
         >
           {o.label}
@@ -312,7 +312,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
               setArmed(false);
             }}
           />
-          <button type="button" className="w-full rounded-2xl bg-cyan py-3 font-semibold text-bg" onClick={() => void restore()} disabled={!paste.trim()}>
+          <button type="button" className="lumen-action w-full rounded-2xl bg-cyan py-3 font-semibold text-bg" onClick={() => void restore()} disabled={!paste.trim()}>
             {armed ? t("restoreAsk") : t("restore")}
           </button>
         </section>

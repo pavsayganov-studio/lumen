@@ -42,6 +42,26 @@
 }
 
 @layer base {
+  /* Motion tokens: the same names and values as Android's LumenMotion; motion-tokens.test.ts keeps them in step. */
+  :root {
+    --motion-press: 85ms;
+    --motion-release: 130ms;
+    --motion-selection: 160ms;
+    --motion-color: 160ms;
+    --motion-focus: 160ms;
+    --motion-tab: 180ms;
+    --motion-content: 200ms;
+    --motion-screen: 220ms;
+    --motion-insert: 240ms;
+    --motion-amount: 220ms;
+    --motion-sheet-enter: 260ms;
+    --motion-sheet-exit: 200ms;
+    --motion-progress: 360ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+  }
   html,
   body {
     height: 100%;
@@ -125,11 +145,33 @@
     color: var(--color-fg);
     border: 1px solid var(--color-divider);
   }
-  .icon-btn:active,
+  .icon-btn,
+  .add-pill,
+  .month-pill,
+  .lumen-action,
+  .lumen-icon-action,
+  .lumen-fab {
+    transition:
+      transform var(--motion-release) var(--ease-standard),
+      background-color var(--motion-color) var(--ease-standard),
+      color var(--motion-color) var(--ease-standard);
+  }
+  /* Press feedback scales the visual layer only, never a disabled control. */
   .insight:active,
+  .month-pill:active,
+  .lumen-action:not(:disabled):active {
+    transform: scale(0.985);
+    transition-duration: var(--motion-press);
+  }
+  .icon-btn:active,
+  .lumen-icon-action:not(:disabled):active {
+    transform: scale(0.96);
+    transition-duration: var(--motion-press);
+  }
   .add-pill:active,
-  .month-pill:active {
-    transform: scale(0.97);
+  .lumen-fab:not(:disabled):active {
+    transform: scale(0.965);
+    transition-duration: var(--motion-press);
   }
   .insight {
     text-align: left;
@@ -141,7 +183,7 @@
     overflow: hidden;
     min-width: 0;
     color: var(--color-fg);
-    transition: transform 160ms ease;
+    transition: transform var(--motion-release) var(--ease-standard);
   }
   .card-trend {
     background: linear-gradient(180deg, #1b2344 0%, #12182e 100%);
@@ -315,8 +357,21 @@
   .insight,
   .icon-btn,
   .add-pill,
-  .month-pill {
+  .month-pill,
+  .lumen-action,
+  .lumen-icon-action,
+  .lumen-fab {
     transition: none;
+  }
+  /* A press is not essential movement: with reduced motion nothing scales. */
+  .insight:active,
+  .icon-btn:active,
+  .add-pill:active,
+  .month-pill:active,
+  .lumen-action:active,
+  .lumen-icon-action:active,
+  .lumen-fab:active {
+    transform: none !important;
   }
 }
 

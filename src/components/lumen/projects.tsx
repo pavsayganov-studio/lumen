@@ -185,7 +185,7 @@ export function ProjectView({ id, go, onClose }: { id: string; go: Go; onClose: 
 
         <div className="grid grid-cols-2 gap-3 text-sm font-semibold">
           {canSetAside ? (
-            <button type="button" className="rounded-2xl bg-cyan px-3 py-3 text-bg" onClick={setAside}>
+            <button type="button" className="lumen-action rounded-2xl bg-cyan px-3 py-3 text-bg" onClick={setAside}>
               {t("setAsideNow")}
             </button>
           ) : null}

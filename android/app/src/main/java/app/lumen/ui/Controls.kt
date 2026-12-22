@@ -1,12 +1,15 @@
 package app.lumen.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -48,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -200,7 +205,7 @@ internal fun FormDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.gap)) { content() }
         },
         confirmButton = {
-            Button(
+            LumenButton(
                 onClick = onConfirm,
                 enabled = confirmEnabled,
                 shape = RoundedCornerShape(Dimens.control),
@@ -442,11 +447,30 @@ private fun checkColors() = CheckboxDefaults.colors(
     disabledCheckedColor = palette.accent.copy(alpha = 0.4f),
 )
 
+/** A Material button with the shared press feedback. Use it instead of Button, so every button answers a touch the same way. */
+@Composable
+internal fun LumenButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = ButtonDefaults.shape,
+    colors: ButtonColors = ButtonDefaults.buttonColors(),
+    content: @Composable RowScope.() -> Unit,
+) {
+    val source = remember { MutableInteractionSource() }
+    Button(onClick, modifier.lumenPressFeedback(source, enabled), enabled, shape = shape, colors = colors, interactionSource = source, content = content)
+}
+
 /** An icon-only button with a 48dp touch target. [label] is what a screen reader says. A button that is not [enabled] is dimmed and does nothing. */
 @Composable
 internal fun IconAction(icon: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
     Box(
-        Modifier.size(Dimens.touch).semantics { contentDescription = label }.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        Modifier
+            .size(Dimens.touch)
+            .lumenPressFeedback(source, enabled, LumenMotion.IconPressScale)
+            .semantics { contentDescription = label }
+            .clickable(interactionSource = source, indication = LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(painterResource(icon), null, tint = palette.muted.copy(alpha = if (enabled) 1f else 0.3f), modifier = Modifier.size(22.dp)) }
 }

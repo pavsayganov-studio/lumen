@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -85,7 +84,7 @@ internal fun AssetsScreen(
             if (assets.isEmpty()) {
                 PromptCard(stringResource(R.string.add_account), stringResource(R.string.add_account_hint), onNew)
             } else {
-                Button(onClick = onNew, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_account)) }
+                LumenButton(onClick = onNew, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_account)) }
             }
         }
         items(assets, key = { it.id }) { asset ->
@@ -116,7 +115,7 @@ internal fun AssetEditor(
     FormScreen(stringResource(R.string.bank_account), onClose) {
         Field(bank, stringResource(R.string.bank_name), { bank = it })
         AmountField(amount, { amount = it }, currency, currencies, amountError(amount, currency)) { currency = it }
-        Button(
+        LumenButton(
             onClick = { if (value != null && bank.isNotBlank()) onSave(Asset(initial?.id ?: "a${System.currentTimeMillis()}", bank.trim(), value, currency)) },
             enabled = valid,
             modifier = Modifier.fillMaxWidth(),

@@ -110,6 +110,30 @@ top (12 o'clock) and is lit from top to bottom.
 - Drop-downs replace chips for the main currency and the theme; icon-only actions (`IconAction`) have a description that names the item.
 - An amount that cannot be read is shown under its field in the error color (`Field`, `AmountField` take `error`); Save stays disabled. On the web the same reason appears as a toast.
 
+## Motion
+Animation confirms an action or explains a change. It never delays saving or navigation, never changes a stored value, and is cheap: it draws in
+the graphics layer or changes a color, it does not relayout. Android: `LumenMotion` in `Motion.kt` (the source of truth); web: `--motion-*` and
+`--ease-*` in `src/styles.css`. `src/lib/motion-tokens.test.ts` fails when the two drift apart.
+
+| Token | ms | Token | ms |
+|---|---:|---|---:|
+| Press | 85 | Insert | 240 |
+| Release | 130 | Amount | 220 |
+| Selection, Color, Focus | 160 | Sheet enter, exit | 260, 200 |
+| Tab | 180 | Progress | 360 |
+| Content | 200 | Screen | 220 |
+
+Curves: Standard `0.2, 0, 0, 1`; Enter `0.16, 1, 0.3, 1`; Exit `0.4, 0, 1, 1`; Emphasized `0.22, 1, 0.36, 1`. No bounce, no overshoot: money must feel stable.
+
+Press feedback: the visual layer scales to 0.985 (button), 0.96 (icon button), 0.965 (Add); the touch target does not change; a disabled control does not
+move. Android: `LumenButton` (every button), `IconAction`, `AddButton` share one interaction source with their clickable and use `lumenPressFeedback`.
+Web: `.lumen-action`, `.lumen-icon-action`, `.lumen-fab` (and the existing `.icon-btn`, `.add-pill`, `.month-pill`, `.insight`). A selected `Choice` fades its
+color in 160ms.
+
+Reduced motion: on the web `prefers-reduced-motion` removes the transitions and the press scale. On Android Compose follows the system animation scale (with
+Remove animations on, every animation finishes at once); the code never multiplies durations itself. Tab, Content, Screen, Insert, Amount, Sheet and Progress
+tokens are defined now and first used by the financial animations patch.
+
 ## Changes in 0015 (design foundation)
 - The palette became a set of semantic tokens (surface, raised, interactive, selected, divider, controlOutline, track, disabled, savings) with new values; the
   alpha-over-ink surfaces are gone from Android, and the web carries the same values (tested). `Palette.raised` is now a field, not ink at 10%.

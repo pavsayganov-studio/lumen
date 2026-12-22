@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -434,7 +433,7 @@ internal fun AddScreen(
             }
             val value = parseAmount(amount, currency)?.takeIf { it > 0 }
             val chosen = category
-            Button(
+            LumenButton(
                 onClick = {
                     if (value != null && asIncome) onSaveIncome(comment.trim(), value, currency)
                     if (value != null && !asIncome && chosen != null) onSave(comment.trim(), value, chosen, currency)
@@ -471,7 +470,7 @@ private fun CategoryEditor(initial: String, taken: List<String>, onSave: (String
     FormScreen(stringResource(R.string.edit_category), onClose) {
         Field(name, stringResource(R.string.category_name), { name = it.take(30) })
         if (name.isNotBlank() && !free) Text(stringResource(R.string.category_exists), color = palette.danger, fontSize = 13.sp)
-        Button(onClick = { if (free) onSave(name.trim()) }, enabled = free, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save)) }
+        LumenButton(onClick = { if (free) onSave(name.trim()) }, enabled = free, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save)) }
     }
 }
 
@@ -506,7 +505,7 @@ internal fun BudgetScreen(current: Double, currency: Currency, onClose: () -> Un
     var text by rememberSaveable { mutableStateOf(if (current > 0) plainAmount(current) else "") }
     FormScreen(stringResource(R.string.monthly_budget), onClose) {
         Field(text, stringResource(R.string.budget), { text = it }, KeyboardType.Decimal, error = amountError(text, currency, AmountRule.Positive))
-        Button(
+        LumenButton(
             onClick = {
                 val value = parseAmount(text, currency, unchanged = current)
                 if (value != null && value > 0) onSave(value)

@@ -21,7 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -162,18 +165,21 @@ internal fun PromptCard(title: String, hint: String, onClick: () -> Unit) {
 /** One option of an exclusive choice. */
 @Composable
 internal fun Choice(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val fade = tween<Color>(LumenMotion.Selection, easing = LumenMotion.Standard)
+    val fill by animateColorAsState(if (selected) palette.accent else palette.interactive, fade, label = "ChoiceFill")
+    val labelColor by animateColorAsState(if (selected) palette.onAccent else palette.ink, fade, label = "ChoiceLabel")
     Box(
         modifier
             .heightIn(min = Dimens.touch)
             .clip(RoundedCornerShape(Dimens.control))
-            .background(if (selected) palette.accent else palette.interactive)
+            .background(fill)
             .clickable(onClick = onClick)
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
-            color = if (selected) palette.onAccent else palette.ink,
+            color = labelColor,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
             maxLines = 1,

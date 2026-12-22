@@ -158,6 +158,12 @@ Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only, plus the web favico
 - Not built here: Android compiles only in CI. Run **Build Debug** by hand on main. Check on a phone: the rings with 0, half and full saved, a long price in the middle,
   the Saved tap target, the currency menus (four rows), the icon on the launcher and in themed (monochrome) mode.
 
+## Motion foundation (after 0.2.0, not released)
+
+Tokens, press scales and the reduced-motion policy are in DESIGN.md. Android `LumenMotion` / `lumenPressFeedback` (`Motion.kt`), `LumenButton` and `IconAction` (`Controls.kt`), `AddButton` (`NavBar.kt`); web tokens and `.lumen-*` classes in `src/styles.css`; `src/lib/motion-tokens.test.ts` guards the two. New buttons use `LumenButton` (Android) or `.lumen-action` (web), never a bare `Button`. Nothing animates data yet: ring, progress, list inserts and amount changes are the next patch.
+
+Verification status: the parity test runs on the web side only. The Android edits (Motion.kt, `LumenButton`, the nine button call sites, `IconAction`, `AddButton`, `Choice`) were not compiled here; Android build: pending CI verification. The `clickable(interactionSource, indication = LocalIndication.current)` overloads and `ButtonDefaults.shape` are the lines to look at first if CI fails. No device check of the press feel has been done.
+
 ## Design foundation (after 0.2.0, not released)
 
 Tokens, contrast and rules are in DESIGN.md. Android `Palette` (Theme.kt) is the source; `src/styles.css` carries the same hex values and `src/lib/design-tokens.test.ts` (run from the repo root, part of `npm test`) fails on drift or on a contrast below the table. New UI reads `palette.*` / `var(--color-*)`, never a hex or ink at an alpha; a new token needs a current use. Money uses `HeroAmount` / `FinancialAmountStyle` / `.lumen-money`.

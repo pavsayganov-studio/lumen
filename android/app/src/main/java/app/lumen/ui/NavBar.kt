@@ -1,7 +1,9 @@
 package app.lumen.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
@@ -12,6 +14,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,13 +77,15 @@ internal fun BottomBar(selected: Screen?, tabs: List<Tab>, onSelect: (Screen) ->
 internal fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val p = palette
     val label = stringResource(R.string.nav_add)
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier
             .size(Dimens.fab)
+            .lumenPressFeedback(source, pressedScale = LumenMotion.FabPressScale)
             .shadow(10.dp, CircleShape, ambientColor = p.accent, spotColor = p.accent)
             .clip(CircleShape)
             .background(Brush.linearGradient(listOf(p.accentFrom, p.accentTo)))
-            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = source, indication = LocalIndication.current, onClickLabel = label, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(painterResource(R.drawable.ic_nav_add), label, tint = p.onAccent, modifier = Modifier.size(28.dp))
