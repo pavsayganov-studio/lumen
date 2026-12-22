@@ -156,7 +156,10 @@ fun LumenApp() {
         Screen.Add -> null
         else -> shown
     }
-    val deleteExpense = { id: String -> expenses = expenses.filterNot { it.id == id } }
+    val deleteExpense = { id: String ->
+        expenses = expenses.filterNot { it.id == id }
+        FinancialFeedback.changed()
+    }
     val currencies = OFFERED_CURRENCIES
     // A currency that is not offered (an older save in tenge, say) falls back to Total (Home) or the main currency (Assets).
     val view = currencies.firstOrNull { it.name == viewCode }
@@ -179,7 +182,10 @@ fun LumenApp() {
                         onAdd = { screen = Screen.Add },
                         onBudget = { screen = Screen.Budget },
                         onDelete = deleteExpense,
-                        onDeleteIncome = { id -> income = income.filterNot { it.id == id } },
+                        onDeleteIncome = { id ->
+                            income = income.filterNot { it.id == id }
+                            FinancialFeedback.changed()
+                        },
                     )
                     Screen.Assets -> AssetsScreen(
                         assets,
@@ -233,17 +239,22 @@ fun LumenApp() {
                         onRenameCategory = { id, name -> categories = categories.renamed(id, name) },
                         onDeleteCategory = { id -> categories = categories.deleted(id) },
                         onSave = { comment, amount, category, spentIn ->
-                            expenses = expenses + Expense("x${System.currentTimeMillis()}", comment, amount, LocalDate.now().toString(), category, spentIn)
+                            val id = "x${System.currentTimeMillis()}"
+                            expenses = expenses + Expense(id, comment, amount, LocalDate.now().toString(), category, spentIn)
+                            FinancialFeedback.changed(id)
                             addedIn(spentIn)
                         },
                         onSaveIncome = { comment, amount, receivedIn ->
-                            income = income + Income("i${System.currentTimeMillis()}", comment, amount, LocalDate.now().toString(), receivedIn)
+                            val id = "i${System.currentTimeMillis()}"
+                            income = income + Income(id, comment, amount, LocalDate.now().toString(), receivedIn)
+                            FinancialFeedback.changed(id)
                             addedIn(receivedIn)
                         },
                     )
                     Screen.Budget -> BudgetScreen(budget, currency, back) { value ->
                         budget = value
                         saveBudget(context, value)
+                        FinancialFeedback.changed()
                         screen = Screen.Home
                     }
                     Screen.Projects -> ProjectsScreen(
@@ -272,7 +283,9 @@ fun LumenApp() {
                                 },
                                 onSave = { saved -> projects = projects.map { if (it.id == saved.id) saved else it } },
                                 onPay = { amount, row ->
-                                    expenses = expenses + paymentFor(project, amount, LocalDate.now(), "x${System.currentTimeMillis()}", row)
+                                    val id = "x${System.currentTimeMillis()}"
+                                    expenses = expenses + paymentFor(project, amount, LocalDate.now(), id, row)
+                                    FinancialFeedback.changed(id)
                                 },
                                 onDeletePayment = deleteExpense,
                             )

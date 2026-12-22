@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- After you save or delete something, Lumen now shows the change: a new entry settles into the list, the amount in the ring updates with a short fade, and the ring moves smoothly to its new share. Nothing moves on start, restore or when you switch period or currency, and saving never waits for it.
 - Motion foundation: one set of motion tokens (durations and four curves) on both platforms, kept in step by a test. Every Android button (`LumenButton`), the icon actions and the Add button, and on the web the primary buttons, icon buttons, month pill, cards and Add pill, now give the same quiet press feedback (a 1 to 4 percent scale on the visual layer, 85ms in, 130ms out; the touch target and disabled controls do not move). Selected choices fade their color. With reduced motion on the web, presses and transitions stop.
 - Design foundation: one set of semantic color tokens per theme (Android `Palette`, web CSS variables, kept in step by a test), with a refined palette: deeper dark surfaces, warm Cloud Dancer surfaces, accessible text, accent, good, danger and savings colors in both themes (contrast checked, see DESIGN.md). Cards, controls, menus, dividers, ring and progress tracks, the bottom bar indicator and disabled buttons read the tokens instead of ink at some alpha.
 - Savings orange now follows the theme (it was 2.0:1 on the Light background). The Light ring and Add button gradient is darker at its start so the icon on it is readable.

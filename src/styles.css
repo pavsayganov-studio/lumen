@@ -348,6 +348,43 @@
     "lnum" 1;
 }
 
+/* A change the person just made: the new row, the new amount, the ring moving to its new share. */
+@keyframes lumen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+
+@keyframes lumen-amount {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+}
+
+.lumen-enter {
+  animation: lumen-enter var(--motion-insert) var(--ease-enter);
+}
+
+.lumen-money-updated {
+  animation: lumen-amount var(--motion-amount) var(--ease-enter);
+}
+
+.lumen-ring-animated {
+  transition: stroke-dasharray var(--motion-progress) var(--ease-emphasized);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lumen-enter,
+  .lumen-money-updated {
+    animation: none;
+  }
+  .lumen-ring-animated {
+    transition: none;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;

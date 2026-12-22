@@ -1,4 +1,5 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { amountChanged, fresh, ringFrom, showAmount, showRing } from "@/lib/feedback";
 import {
   Area,
   AreaChart,
@@ -45,11 +46,14 @@ export function BudgetRing({
   fraction,
   amount,
   negative,
+  slot,
   onClick,
 }: {
   fraction: number;
   amount: string;
   negative?: boolean;
+  /** What the ring is showing (the month); a change of slot never animates. */
+  slot: string;
   onClick: () => void;
 }) {
   const gid = useId().replace(/:/g, "");
@@ -59,7 +63,15 @@ export function BudgetRing({
   const r = 112;
   const c = 2 * Math.PI * r;
   const f = Math.max(0, Math.min(1, fraction));
-  const dash = round1(c * f);
+  const [drawn, setDrawn] = useState(() => ringFrom(slot, f));
+  useEffect(() => {
+    showRing(slot, f);
+    const frame = requestAnimationFrame(() => setDrawn(f));
+    return () => cancelAnimationFrame(frame);
+  }, [slot, f]);
+  const moved = useMemo(() => amountChanged(slot, amount), [slot, amount]);
+  useEffect(() => showAmount(slot, amount), [slot, amount]);
+  const dash = round1(c * drawn);
   const gap = round1(c - dash);
   const dots = 46;
   const dotR = 78;
@@ -85,7 +97,8 @@ export function BudgetRing({
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${dash} ${gap}`}
-            style={{ filter: "drop-shadow(0 0 10px rgba(58,215,255,0.65))" }}
+            className={fresh() ? "lumen-ring-animated" : undefined}
+            style={{ filter: "drop-shadow(0 0 10px rgba(58,215,255,0.65))", opacity: drawn > 0 ? 1 : 0 }}
           />
         </g>
         {Array.from({ length: dots }).map((_, i) => {
@@ -102,7 +115,7 @@ export function BudgetRing({
         })}
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`lumen-money text-hero font-semibold tracking-tight ${negative ? "text-danger" : ""}`}>{amount}</span>
+        <span key={amount} className={`lumen-money text-hero font-semibold tracking-tight ${moved ? "lumen-money-updated" : ""} ${negative ? "text-danger" : ""}`}>{amount}</span>
         <span className="mt-1 max-w-[9.2rem] text-center text-sm leading-tight text-muted">{t("leftToSpend")}</span>
       </span>
     </button>

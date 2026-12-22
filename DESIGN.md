@@ -134,6 +134,16 @@ Reduced motion: on the web `prefers-reduced-motion` removes the transitions and 
 Remove animations on, every animation finishes at once); the code never multiplies durations itself. Tab, Content, Screen, Insert, Amount, Sheet and Progress
 tokens are defined now and first used by the financial animations patch.
 
+## Financial change animations
+Only something the person just did moves money: saving or deleting an entry, saving the budget, recording a payment. A presentation-only signal that lives for
+1.5 seconds (`FinancialFeedback` in `Feedback.kt`, `src/lib/feedback.ts`) carries it; it is never stored or backed up, so a restart, a restore, a period or
+currency switch never animates.
+
+- New row: fades in and rises 7 to 8dp in 240ms.
+- Amount: the final text is shown at once with a short fade and rise (220ms). No counting up, no intermediate figures.
+- Ring: moves from its previous share to the new one in 360ms, no overshoot; an empty ring draws nothing.
+- Saving never waits for any of this. Reduced motion shows the end state.
+
 ## Changes in 0015 (design foundation)
 - The palette became a set of semantic tokens (surface, raised, interactive, selected, divider, controlOutline, track, disabled, savings) with new values; the
   alpha-over-ink surfaces are gone from Android, and the web carries the same values (tested). `Palette.raised` is now a field, not ink at 10%.

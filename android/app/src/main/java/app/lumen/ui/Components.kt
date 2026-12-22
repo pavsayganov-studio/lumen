@@ -22,8 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,10 +114,11 @@ internal fun TxRow(
     subtitle: String? = null,
     titleColor: Color = palette.ink,
     amountColor: Color = palette.ink,
+    modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -189,19 +193,31 @@ internal fun Choice(label: String, selected: Boolean, modifier: Modifier = Modif
 }
 
 @Composable
-internal fun BudgetRing(fraction: Double, amount: String, label: String = stringResource(R.string.left_to_spend)) {
+internal fun BudgetRing(fraction: Double, amount: String, slot: String, label: String = stringResource(R.string.left_to_spend)) {
     val p = palette
+    val target = fraction.coerceIn(0.0, 1.0).toFloat()
+    // The arc moves only after something the person did; a period or currency switch shows the new value at once.
+    val arcShare = remember(slot) { Animatable(FinancialFeedback.ringFrom(slot, target)) }
+    LaunchedEffect(slot, target) {
+        FinancialFeedback.showRing(slot, target)
+        if (FinancialFeedback.fresh()) {
+            arcShare.animateTo(target, tween(LumenMotion.Progress, easing = LumenMotion.Emphasized))
+        } else {
+            arcShare.snapTo(target)
+        }
+    }
     Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(260.dp)) {
             val stroke = 22.dp.toPx()
             val arc = Size(size.width - stroke * 2, size.height - stroke * 2)
             val topLeft = Offset(stroke, stroke)
             drawArc(p.track, 0f, 360f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
-            if (fraction > 0) {
+            // Nothing at all for an empty ring: a round cap would leave a dot.
+            if (arcShare.value > 0.001f) {
                 drawArc(
                     brush = Brush.verticalGradient(listOf(p.accentFrom, p.accentTo)),
                     startAngle = -90f,
-                    sweepAngle = 360f * fraction.coerceIn(0.0, 1.0).toFloat(),
+                    sweepAngle = 360f * arcShare.value,
                     useCenter = false,
                     topLeft = topLeft,
                     size = arc,
@@ -220,7 +236,7 @@ internal fun BudgetRing(fraction: Double, amount: String, label: String = string
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            HeroAmount(amount)
+            HeroAmount(amount, Modifier.lumenAmountChange(slot, amount))
             Text(label, color = p.muted)
         }
     }

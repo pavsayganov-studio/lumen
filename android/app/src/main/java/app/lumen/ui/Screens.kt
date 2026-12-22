@@ -132,7 +132,7 @@ internal fun HomeScreen(
             item { MonthNote(month, today) }
             if (shown == main) {
                 val available = budget - spent
-                item { BudgetRing(if (budget > 0) spent / budget else 0.0, money(available)) }
+                item { BudgetRing(if (budget > 0) spent / budget else 0.0, money(available), "$period/$shown") }
                 item {
                     Row(Modifier.fillMaxWidth()) {
                         Stat(stringResource(R.string.budget), money(budget), Modifier.weight(1f), onBudget)
@@ -143,7 +143,7 @@ internal fun HomeScreen(
                 if (budget <= 0) item { PromptCard(stringResource(R.string.set_budget), stringResource(R.string.set_budget_hint), onBudget) }
             } else {
                 // The budget is in the main currency only: another currency gets the same ring, empty, with what was spent.
-                item { BudgetRing(0.0, money(spent, shown), stringResource(R.string.spent)) }
+                item { BudgetRing(0.0, money(spent, shown), "$period/$shown", stringResource(R.string.spent)) }
             }
         } else if (shown != null) {
             item { SpentSummary(listOf(shown to inView.total())) }
@@ -166,12 +166,14 @@ internal fun HomeScreen(
                                 entry.title.ifBlank { categoryName(entry.category) },
                                 "\u2212" + money(entry.amount, entry.currency, 2),
                                 if (entry.title.isBlank()) null else categoryName(entry.category),
+                                modifier = Modifier.lumenEntry(entry.id),
                                 trailing = { DeleteLink { onDelete(entry.id) } },
                             )
                             is Income -> TxRow(
                                 entry.title.ifBlank { stringResource(R.string.income) },
                                 "+" + money(entry.amount, entry.currency, 2),
                                 amountColor = palette.good,
+                                modifier = Modifier.lumenEntry(entry.id),
                                 trailing = { DeleteLink { onDeleteIncome(entry.id) } },
                             )
                         }

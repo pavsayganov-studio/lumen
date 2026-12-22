@@ -300,6 +300,7 @@ function Home({
           fraction={budget > 0 ? allocated / budget : 0}
           amount={formatMoney(available)}
           negative={available < -0.001}
+          slot={month}
           onClick={() => go({ name: "budget" })}
         />
       </div>

@@ -19,6 +19,7 @@ import {
   type TxKind,
 } from "./finance.ts";
 import type { Snapshot } from "./backup.ts";
+import { changed } from "./feedback.ts";
 
 export type LocaleMode = "auto" | "en" | "ru" | "be";
 
@@ -137,8 +138,10 @@ export const useFinance = create<FinanceState>()(
           [order[i], order[j]] = [order[j], order[i]];
           return { insightOrder: order };
         }),
-      setBudget: (month, amount) =>
-        set((s) => ({ budgets: { ...s.budgets, [month]: Math.max(0, euros(cents(amount))) } })),
+      setBudget: (month, amount) => {
+        changed();
+        set((s) => ({ budgets: { ...s.budgets, [month]: Math.max(0, euros(cents(amount))) } }));
+      },
       setAllocation: (month, categoryId, amount) =>
         set((s) => ({
           allocations: {
@@ -149,6 +152,7 @@ export const useFinance = create<FinanceState>()(
       addTransaction: (input) =>
         set((s) => {
           const tx: Transaction = { ...input, id: `tx-${Date.now()}-${Math.floor(Math.random() * 999)}` };
+          changed(tx.id);
           const transactions = [...s.transactions, tx];
           return { transactions, allocations: bumpAllocations(s.allocations, transactions, tx.date.slice(0, 7)) };
         }),
@@ -158,8 +162,10 @@ export const useFinance = create<FinanceState>()(
           const month = input.date.slice(0, 7);
           return { transactions, allocations: bumpAllocations(s.allocations, transactions, month) };
         }),
-      deleteTransaction: (id) =>
-        set((s) => ({ transactions: s.transactions.filter((t) => t.id !== id && !t.id.startsWith(`proj-${id}-`)) })),
+      deleteTransaction: (id) => {
+        changed();
+        set((s) => ({ transactions: s.transactions.filter((t) => t.id !== id && !t.id.startsWith(`proj-${id}-`)) }));
+      },
       addAccount: (input) =>
         set((s) => ({
           accounts: [

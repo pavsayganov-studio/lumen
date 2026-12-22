@@ -158,6 +158,12 @@ Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only, plus the web favico
 - Not built here: Android compiles only in CI. Run **Build Debug** by hand on main. Check on a phone: the rings with 0, half and full saved, a long price in the middle,
   the Saved tap target, the currency menus (four rows), the icon on the launcher and in themed (monochrome) mode.
 
+## Financial change animations (after 0.2.0, not released)
+
+`FinancialFeedback` (Android, `Feedback.kt`) and `src/lib/feedback.ts` hold the one signal: call `changed(id)` right after data changes because of the person, never on restore or load. Readers: `lumenEntry` / `.lumen-enter` (new row), `lumenAmountChange` / `.lumen-money-updated` (ring amount), the ring share. Web calls `changed` inside the store actions; Android calls it in `LumenApp`.
+
+Verification status: the signal is tested on the web. The Android side was not compiled here; Android build: pending CI verification. No device or browser check of how it feels.
+
 ## Motion foundation (after 0.2.0, not released)
 
 Tokens, press scales and the reduced-motion policy are in DESIGN.md. Android `LumenMotion` / `lumenPressFeedback` (`Motion.kt`), `LumenButton` and `IconAction` (`Controls.kt`), `AddButton` (`NavBar.kt`); web tokens and `.lumen-*` classes in `src/styles.css`; `src/lib/motion-tokens.test.ts` guards the two. New buttons use `LumenButton` (Android) or `.lumen-action` (web), never a bare `Button`. Nothing animates data yet: ring, progress, list inserts and amount changes are the next patch.
