@@ -284,7 +284,7 @@ internal fun ProjectRings(savedShare: Double, paidShare: Double, price: String, 
 /** Scrollable page with a title. Section screens pass no close action; the bottom bar leaves them. */
 @Composable
 internal fun Detail(title: String, subtitle: String? = null, onClose: (() -> Unit)? = null, body: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen).padding(bottom = Dimens.barSpace)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (onClose != null) {
                 CloseLink(onClose)

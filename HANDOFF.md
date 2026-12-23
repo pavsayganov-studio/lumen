@@ -158,6 +158,12 @@ Rules are in `AGENTS.md`; look in `DESIGN.md`. Android only, plus the web favico
 - Not built here: Android compiles only in CI. Run **Build Debug** by hand on main. Check on a phone: the rings with 0, half and full saved, a long price in the middle,
   the Saved tap target, the currency menus (four rows), the icon on the launcher and in themed (monochrome) mode.
 
+## Category colors and the glass bar (after 0.2.0, not released)
+
+Colors: `CATEGORY_SWATCHES`, `recolored` (Model.kt), `ColorPicker` (CategoryColors.kt); `categoryColor` prefers the stored color, 0 means the built-in one. Recoloring a built-in does not store a name, so it stays translated. Bar: rules in DESIGN.md; a new scrolling screen must add `Dimens.barSpace` at its end (web: use `.phone-scroll`).
+
+Verification status: `CategoryTest` logic ran with kotlinc and a JUnit stub; the Compose code (Glass.kt above all) was not compiled: Android build pending CI. Blur, scrolling under the bar and the keyboard case need a phone.
+
 ## Home screen (after 0.2.0, not released)
 
 Layout rules are in DESIGN.md. Calculations are unchanged; what is shown changed: no "Available" stat (it repeated the ring), no ring without a budget, percent used under the figure, Accounting shows the balance first. Android `BudgetRing` (Components.kt) sizes itself with `BoxWithConstraints`; web `BudgetRing` (widgets.tsx) scales to its container. The web `available` string is now unused by Home but still used elsewhere or kept for translations.

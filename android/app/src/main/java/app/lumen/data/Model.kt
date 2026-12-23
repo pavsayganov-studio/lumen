@@ -50,9 +50,19 @@ val CATEGORIES = listOf(
 data class Category(val id: String, val name: String, val color: Long, val removed: Boolean = false)
 
 /** Handed out to new categories in turn; none repeats a built-in color. */
-private val CATEGORY_COLORS = listOf(0xFFFF7A7AL, 0xFFB8E65CL, 0xFFFF9EC7L, 0xFFD2A679L, 0xFF5CC8FFL, 0xFFB794F6L)
+private val CATEGORY_COLORS = listOf(0xFFFF7A7AL, 0xFFB8E65CL, 0xFFFF9EC7L, 0xFFD2A679L, 0xFF5CC8FFL, 0xFFFF9F45L)
 
-fun List<Category>.create(id: String, name: String) = Category(id, name.trim(), CATEGORY_COLORS[size % CATEGORY_COLORS.size])
+/** The colors a person can give a category, in picker order. They include the built-in ones, so there is a way back. */
+val CATEGORY_SWATCHES = listOf(
+    0xFFFF7A7AL, 0xFFFF9F45L, 0xFFF6C445L, 0xFFB8E65CL,
+    0xFF34D399L, 0xFF2EE6C7L, 0xFF5CC8FFL, 0xFF4C8DFFL,
+    0xFF8B7CFFL, 0xFFE15CF0L, 0xFFFF9EC7L, 0xFFD2A679L,
+)
+
+/** The color a new category starts with, until the person picks another. */
+fun List<Category>.nextColor(): Long = CATEGORY_COLORS[size % CATEGORY_COLORS.size]
+
+fun List<Category>.create(id: String, name: String, color: Long = nextColor()) = Category(id, name.trim(), color)
 
 /** The ids the Add screen offers: built-in ones first, then the ones the person created, without the deleted. */
 fun List<Category>.visibleIds(): List<String> {
@@ -63,6 +73,9 @@ fun List<Category>.visibleIds(): List<String> {
 fun List<Category>.renamed(id: String, name: String): List<Category> = edit(id) { it.copy(name = name.trim()) }
 
 fun List<Category>.deleted(id: String): List<Category> = edit(id) { it.copy(removed = true) }
+
+/** A built-in category that only gets a color keeps its empty name, so it goes on following the phone's language. */
+fun List<Category>.recolored(id: String, color: Long): List<Category> = edit(id) { it.copy(color = color) }
 
 /** A built-in category has no entry until it is first renamed or deleted. */
 private fun List<Category>.edit(id: String, change: (Category) -> Category): List<Category> =

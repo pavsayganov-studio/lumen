@@ -297,12 +297,49 @@
     border-radius: 24px;
     padding: 12px 6px 8px;
   }
+  /* The bar floats over the content on frosted glass; nothing is painted behind it. */
   .navbar {
+    position: absolute;
+    z-index: 6;
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
     display: flex;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-    background: color-mix(in oklab, var(--color-bg) 92%, transparent);
-    border-top: 1px solid color-mix(in oklab, var(--color-white) 8%, transparent);
-    backdrop-filter: blur(18px);
+    padding: 6px;
+    border-radius: 28px;
+    background: color-mix(in oklab, var(--color-surface) 64%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-white) 12%, transparent);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+  }
+  /* Without blur, or when the person asks for less transparency, the bar is solid so its labels stay readable. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .navbar {
+      background: var(--color-surface);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .navbar {
+      background: var(--color-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  /* Room at the end of every screen, so the last row can be scrolled out from under the bar. */
+  .has-navbar {
+    --navbar-space: calc(86px + env(safe-area-inset-bottom));
+  }
+  .has-navbar .phone-scroll::after {
+    content: "";
+    display: block;
+    height: var(--navbar-space);
+  }
+  .has-navbar .add-pill {
+    bottom: var(--navbar-space);
+  }
+  .has-navbar .pager-foot {
+    margin-bottom: var(--navbar-space);
   }
   .navbar-tab {
     flex: 1;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android: pick the color of a category when you create or edit it, built-in ones included. Every category now shows its color in the Add list.
+- The bottom bar floats above the content on frosted glass, on Android and the web; lists scroll beneath it.
 - A calmer Home: a lighter ring that fits the screen and starts at 12 o'clock, without dots or glow, with the label above the figure and the percent of the budget used below it. Over budget is said in words with the real percentage. Without a budget there is no empty ring, just what was spent and a way to set one. The repeated "Available" figure is gone. In Accounting mode the balance comes first.
 - After you save or delete something, Lumen now shows the change: a new entry settles into the list, the amount in the ring updates with a short fade, and the ring moves smoothly to its new share. Nothing moves on start, restore or when you switch period or currency, and saving never waits for it.
 - Motion foundation: one set of motion tokens (durations and four curves) on both platforms, kept in step by a test. Every Android button (`LumenButton`), the icon actions and the Add button, and on the web the primary buttons, icon buttons, month pill, cards and Add pill, now give the same quiet press feedback (a 1 to 4 percent scale on the visual layer, 85ms in, 130ms out; the touch target and disabled controls do not move). Selected choices fade their color. With reduced motion on the web, presses and transitions stop.

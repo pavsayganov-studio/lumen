@@ -29,7 +29,10 @@ internal object Dimens {
     val fab = 56.dp
 
     /** Room kept at the end of a scrolling section screen, so the Add button never covers the last row. */
-    val fabClearance = fab + screen + screen
+    /** Room a scrolling screen leaves at its end for the floating bottom bar (80dp) and its margin. */
+    val barSpace = 96.dp
+
+    val fabClearance = fab + screen + screen + barSpace
 
     /** Padding of a section screen's list: the screen margin, and the Add button's room at the bottom. */
     val sectionPadding = PaddingValues(start = screen, top = screen, end = screen, bottom = fabClearance)

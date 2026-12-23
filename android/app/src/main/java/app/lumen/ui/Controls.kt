@@ -145,7 +145,7 @@ internal fun amountError(text: String, currency: Currency?, rule: AmountRule = A
 @Composable
 internal fun FormScreen(title: String, onClose: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen).padding(bottom = Dimens.barSpace),
         verticalArrangement = Arrangement.spacedBy(Dimens.gap),
     ) {
         CloseLink(onClose)

@@ -154,6 +154,17 @@ Read in two seconds: period and currency at the top, then one figure, then the t
 - Accounting: the balance first and large, income and expenses under it.
 - The ring is 216 to 268dp by screen width (web: up to 268px), 16dp stroke, starts at 12 o'clock, no dots and no glow; the figure shrinks to stay inside.
 
+## Floating bottom bar
+The bar is its own layer above the content, on frosted glass, with nothing painted behind it: content scrolls under it. Tint: `surface` at 64%, blur
+24, hairline edge, 28 radius, 12 from the sides. It is solid where blur is missing (Android 11 and older, old browsers) or the person asks for less
+transparency. Every scrolling screen ends with enough room to lift its last row above the bar (`Dimens.barSpace`, `--navbar-space`). With the keyboard
+open, Android content ends above the bar. Android: `Glass.kt` (`backdropSource`, `frostedGlass`); web: `.navbar`.
+
+## Category colors (Android)
+A category's color is picked from twelve swatches when it is created or edited, built-in ones included; the web has fixed categories and no editor.
+The chosen swatch is larger and ringed and has a spoken name. The list shows each color as a dot; names are written in ink, so a light color never
+makes text unreadable. No storage change: the color was already saved and backed up.
+
 ## Changes in 0015 (design foundation)
 - The palette became a set of semantic tokens (surface, raised, interactive, selected, divider, controlOutline, track, disabled, savings) with new values; the
   alpha-over-ink surfaces are gone from Android, and the web carries the same values (tested). `Palette.raised` is now a field, not ink at 10%.

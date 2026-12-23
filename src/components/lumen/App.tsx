@@ -139,7 +139,7 @@ export function App() {
 
   return (
     <div className="studio">
-      <div className="phone flex flex-col">
+      <div className={`phone flex flex-col ${tab ? "has-navbar" : ""}`}>
         <div className="relative min-h-0 flex-1">
           {route.name === "home" ? (
             <div className="phone-scroll home-bg">
@@ -520,7 +520,7 @@ function InsightPager(props: {
           />
         ) : null}
       </div>
-      <div className="flex items-end justify-between px-5 pb-4 pt-2">
+      <div className="pager-foot flex items-end justify-between px-5 pb-4 pt-2">
         <button type="button" className="icon-btn" aria-label={t("previous")} onClick={props.onPrev}>
           <ChevronLeft size={18} />
         </button>

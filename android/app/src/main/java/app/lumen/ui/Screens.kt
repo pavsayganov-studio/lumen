@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.lumen.R
 import app.lumen.data.Category
+import app.lumen.data.nextColor
 import app.lumen.data.Currency
 import app.lumen.data.DashboardMode
 import app.lumen.data.Expense
@@ -389,6 +391,7 @@ internal fun AddScreen(
     onClose: () -> Unit,
     onNewCategory: (Category) -> Unit,
     onRenameCategory: (id: String, name: String) -> Unit,
+    onRecolorCategory: (id: String, color: Long) -> Unit,
     onDeleteCategory: (String) -> Unit,
     onSave: (comment: String, amount: Double, category: String, currency: Currency) -> Unit,
     onSaveIncome: (comment: String, amount: Double, currency: Currency) -> Unit,
@@ -408,14 +411,21 @@ internal fun AddScreen(
     val toEdit = named.firstOrNull { it.first == editing }
     if (toEdit != null) {
         BackHandler { editing = null }
+        val shownColor = categoryColor(toEdit.first).toArgb().toLong() and 0xFFFFFFFFL
         CategoryEditor(
             initial = toEdit.second,
+            initialColor = shownColor,
             taken = named.filter { it.first != toEdit.first }.map { it.second },
-            onSave = { onRenameCategory(toEdit.first, it); editing = null },
+            onSave = { name, color ->
+                // Only what changed is stored: a built-in whose name was left alone keeps following the phone's language.
+                if (name != toEdit.second) onRenameCategory(toEdit.first, name)
+                if (color != shownColor) onRecolorCategory(toEdit.first, color)
+                editing = null
+            },
             onClose = { editing = null },
         )
     } else {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screen).padding(bottom = Dimens.barSpace)) {
             CloseLink(onClose)
             Heading(stringResource(if (asIncome) R.string.new_income else R.string.new_expense), 28.sp, Modifier.padding(vertical = 12.dp))
             if (accounting) {
@@ -433,12 +443,14 @@ internal fun AddScreen(
                 named.forEach { (id, name) ->
                     val selected = id == category
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (selected) "\u25CF  " + name else name,
-                            color = if (selected) categoryColor(id) else palette.muted,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            modifier = Modifier.weight(1f).selectable(selected, role = Role.RadioButton) { category = id }.padding(vertical = 12.dp),
-                        )
+                        Row(
+                            Modifier.weight(1f).selectable(selected, role = Role.RadioButton) { category = id }.padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.size(if (selected) 16.dp else 10.dp).clip(CircleShape).background(categoryColor(id)))
+                            Spacer(Modifier.width(Space.s))
+                            Text(name, color = if (selected) palette.ink else palette.muted, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                        }
                         IconAction(R.drawable.ic_edit, stringResource(R.string.edit_named, name)) { editing = id }
                         IconAction(R.drawable.ic_delete, stringResource(R.string.delete_named, name)) { deleting = id }
                     }
@@ -484,13 +496,15 @@ internal fun AddScreen(
 
 /** The category editing screen: the name, and Save. A category is named by what is shown, so the name must differ from the others shown. */
 @Composable
-private fun CategoryEditor(initial: String, taken: List<String>, onSave: (String) -> Unit, onClose: () -> Unit) {
+private fun CategoryEditor(initial: String, initialColor: Long, taken: List<String>, onSave: (String, Long) -> Unit, onClose: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(initial) }
+    var color by rememberSaveable { mutableStateOf(initialColor) }
     val free = isFreeName(name, taken)
     FormScreen(stringResource(R.string.edit_category), onClose) {
         Field(name, stringResource(R.string.category_name), { name = it.take(30) })
         if (name.isNotBlank() && !free) Text(stringResource(R.string.category_exists), color = palette.danger, fontSize = 13.sp)
-        LumenButton(onClick = { if (free) onSave(name.trim()) }, enabled = free, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save)) }
+        ColorPicker(color) { color = it }
+        LumenButton(onClick = { if (free) onSave(name.trim(), color) }, enabled = free, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save)) }
     }
 }
 
@@ -499,17 +513,16 @@ private fun NewCategoryDialog(categories: List<Category>, taken: List<String>, o
     var name by rememberSaveable { mutableStateOf("") }
     val free = isFreeName(name, taken)
     val clash = name.isNotBlank() && !free
-    // The dot is the color the new category will get.
-    val color = Color(categories.create("", name).color)
+    var color by rememberSaveable { mutableStateOf(categories.nextColor()) }
     FormDialog(
         stringResource(R.string.new_category),
         stringResource(R.string.save),
-        { if (free) onCreate(categories.create("c${System.currentTimeMillis()}", name)) },
+        { if (free) onCreate(categories.create("c${System.currentTimeMillis()}", name, color)) },
         onDismiss,
         confirmEnabled = free,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.gap)) {
-            Box(Modifier.size(20.dp).clip(CircleShape).background(color))
+            Box(Modifier.size(20.dp).clip(CircleShape).background(Color(color)))
             Field(name, stringResource(R.string.category_name), { name = it.take(30) }, modifier = Modifier.weight(1f))
         }
         Text(
@@ -517,6 +530,7 @@ private fun NewCategoryDialog(categories: List<Category>, taken: List<String>, o
             color = if (clash) palette.danger else palette.muted,
             fontSize = 13.sp,
         )
+        ColorPicker(color) { color = it }
     }
 }
 

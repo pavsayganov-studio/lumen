@@ -1,6 +1,9 @@
 package app.lumen.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -50,7 +54,7 @@ internal fun Tab.label(): Int = when (this) {
 
 /** The bottom bar: [tabs], already in order and without the ones switched off. It is on every screen, the editors included. [selected] is null while Add is open. */
 @Composable
-internal fun BottomBar(selected: Screen?, tabs: List<Tab>, onSelect: (Screen) -> Unit) {
+internal fun BottomBar(selected: Screen?, tabs: List<Tab>, backdrop: Backdrop, modifier: Modifier = Modifier, onSelect: (Screen) -> Unit) {
     val p = palette
     val colors = NavigationBarItemDefaults.colors(
         selectedIconColor = p.accent,
@@ -59,7 +63,16 @@ internal fun BottomBar(selected: Screen?, tabs: List<Tab>, onSelect: (Screen) ->
         unselectedIconColor = p.muted,
         unselectedTextColor = p.muted,
     )
-    NavigationBar(containerColor = p.bg, windowInsets = WindowInsets(0, 0, 0, 0)) {
+    val shape = RoundedCornerShape(28.dp)
+    NavigationBar(
+        modifier = modifier
+            .padding(horizontal = Space.s, vertical = Space.xs)
+            .frostedGlass(backdrop, shape, tint = p.surface.copy(alpha = 0.64f), fallback = p.surface.copy(alpha = 0.96f))
+            .border(1.dp, p.divider, shape),
+        containerColor = Color.Transparent,
+        tonalElevation = 0.dp,
+        windowInsets = WindowInsets(0, 0, 0, 0),
+    ) {
         tabs.forEach { tab ->
             NavigationBarItem(
                 selected = selected == tab.screen(),

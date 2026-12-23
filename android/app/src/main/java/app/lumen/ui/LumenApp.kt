@@ -9,6 +9,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,6 +25,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.lumen.data.Currency
@@ -51,6 +54,7 @@ import app.lumen.data.loadTabOrder
 import app.lumen.data.loadTheme
 import app.lumen.data.paymentFor
 import app.lumen.data.refreshRates
+import app.lumen.data.recolored
 import app.lumen.data.renamed
 import app.lumen.data.saveAssets
 import app.lumen.data.saveBudget
@@ -172,8 +176,12 @@ fun LumenApp() {
         val p = palette
         // Background first, then the safe-area padding: the color runs under the system bars,
         // the content stays clear of them and of the keyboard.
-        Column(Modifier.fillMaxSize().background(p.bg).safeDrawingPadding()) {
-            Box(Modifier.weight(1f)) {
+        // The content fills the screen and the bar floats above it on glass. With the keyboard open the content ends
+        // above the bar instead, so the field being typed in is never under it.
+        val backdrop = rememberBackdrop()
+        val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        Box(Modifier.fillMaxSize().background(p.bg).safeDrawingPadding()) {
+            Box(Modifier.fillMaxSize().backdropSource(backdrop).background(p.bg).padding(bottom = if (typing) Dimens.barSpace else 0.dp)) {
                 when (shown) {
                     Screen.Home -> HomeScreen(
                         expenses, income, dashboard, rates, budget, currency, currencies, period, view,
@@ -237,6 +245,7 @@ fun LumenApp() {
                         onClose = back,
                         onNewCategory = { categories = categories + it },
                         onRenameCategory = { id, name -> categories = categories.renamed(id, name) },
+                        onRecolorCategory = { id, color -> categories = categories.recolored(id, color) },
                         onDeleteCategory = { id -> categories = categories.deleted(id) },
                         onSave = { comment, amount, category, spentIn ->
                             val id = "x${System.currentTimeMillis()}"
@@ -292,9 +301,11 @@ fun LumenApp() {
                         }
                     }
                 }
-                if (shown in ADD_SCREENS) AddButton({ screen = Screen.Add }, Modifier.align(Alignment.BottomEnd).padding(Dimens.screen))
             }
-            BottomBar(selectedTab, barOrder(tabOrder).filter { it !in hiddenTabs }, onSelect = { screen = it })
+            if (shown in ADD_SCREENS) {
+                AddButton({ screen = Screen.Add }, Modifier.align(Alignment.BottomEnd).padding(end = Dimens.screen, bottom = Dimens.barSpace + Space.xxs))
+            }
+            BottomBar(selectedTab, barOrder(tabOrder).filter { it !in hiddenTabs }, backdrop, Modifier.align(Alignment.BottomCenter), onSelect = { screen = it })
         }
     }
 }

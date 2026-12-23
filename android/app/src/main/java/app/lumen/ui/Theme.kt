@@ -123,7 +123,14 @@ internal fun LumenTheme(dark: Boolean, currency: Currency, categories: List<Cate
 }
 
 @Composable
-internal fun categoryColor(category: String): Color = when (category) {
+internal fun categoryColor(category: String): Color {
+    // A color the person picked wins; 0 marks a built-in that was only renamed or deleted.
+    val picked = LocalCategories.current.firstOrNull { it.id == category }?.color ?: 0L
+    return if (picked != 0L) Color(picked) else builtInColor(category)
+}
+
+@Composable
+private fun builtInColor(category: String): Color = when (category) {
     "Housing" -> Color(0xFF2EE6C7)
     "Savings" -> palette.savings
     "Transportation" -> Color(0xFF4C8DFF)
@@ -131,5 +138,5 @@ internal fun categoryColor(category: String): Color = when (category) {
     "Entertainment" -> Color(0xFFF6C445)
     "Health" -> Color(0xFF34D399)
     "Shopping" -> Color(0xFF8B7CFF)
-    else -> LocalCategories.current.firstOrNull { it.id == category }?.let { Color(it.color) } ?: Color(0xFF8B7CFF)
+    else -> Color(0xFF8B7CFF)
 }
